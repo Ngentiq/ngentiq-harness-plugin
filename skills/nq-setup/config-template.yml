@@ -1,0 +1,34 @@
+# Copyright (c) 2026 Ngentiq LLC. All rights reserved.
+# The notice above belongs to this template file. Leave it out of every file written from it.
+
+# Shape of the keys that nq-setup writes to .ngentiq/config.yml.
+# Leave out these comment lines and every key that has no value.
+#
+# {name}              The project name.
+# {type}              The project type: monorepo with sub-projects, single without.
+# {branch}            The default branch.
+# {test command}      The command that runs the project's tests.
+# {subproject path}   The folder of one sub-project, relative to the project root. One entry per sub-project.
+# {subproject name}   The name of that sub-project.
+# {protected branch}  A branch that no agent may push to. One entry per protected branch.
+# {fix severity}      The lowest severity of finding that nq-work fixes: error or warning.
+# {check name}        The name of one check command.
+# {check command}     The command that runs that check. One entry per check command.
+
+project:
+  name: "{name}"
+  type: "{type}"
+  default_branch: "{branch}"
+  test_command: "{test command}"
+monorepo:
+  subprojects:
+    - path: "{subproject path}"
+      name: "{subproject name}"
+git:
+  protected_branches:
+    - "{protected branch}"
+verification:
+  fix_severity: "{fix severity}"
+  check_commands:
+    - name: "{check name}"
+      command: "{check command}"

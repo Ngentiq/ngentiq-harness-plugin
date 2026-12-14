@@ -1,0 +1,13 @@
+{
+  "name": "ngentiq",
+  "owner": {
+    "name": "ngentiq"
+  },
+  "description": "The ngentiq plugin, which plans, builds, checks and reviews a change in Claude Code.",
+  "plugins": [
+    {
+      "name": "ngentiq",
+      "source": "./"
+    }
+  ]
+}

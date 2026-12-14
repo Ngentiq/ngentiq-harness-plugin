@@ -1,0 +1,6 @@
+{
+  "name": "ngentiq",
+  "version": "0.1.0-rc.3",
+  "description": "Skills that plan, build, check and review a change, with a guard that blocks destructive git commands.",
+  "author": { "name": "ngentiq" }
+}
