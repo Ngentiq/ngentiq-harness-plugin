@@ -25,6 +25,8 @@ The default is an install for one folder. The plugin then runs only in sessions 
    /plugin marketplace add Ngentiq/ngentiq-harness-plugin
    ```
 
+   From a shell, `claude plugin marketplace add Ngentiq/ngentiq-harness-plugin` does the same.
+
 3. Install the plugin:
 
    ```
