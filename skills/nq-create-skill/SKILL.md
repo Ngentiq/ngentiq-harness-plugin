@@ -1,6 +1,6 @@
 ---
 name: nq-create-skill
-description: Create a custom skill at .claude/skills/{name}/SKILL.md from the user's description and add its entry to .ngentiq/registry.yml.
+description: Create a custom skill at .claude/skills/{name}/SKILL.md or .agents/skills/{name}/SKILL.md from the user's description and add its entry to .ngentiq/registry.yml.
 disable-model-invocation: true
 argument-hint: "<name> [description]"
 allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**) Bash(node "${CLAUDE_PLUGIN_ROOT}/dist/cli/*" *) Skill(ngentiq:*)
@@ -10,7 +10,7 @@ allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**) Bash(node "${CLAUDE_PLUGIN_ROOT}/
 
 # nq-create-skill
 
-This skill takes a skill name and a description, and writes one custom skill to `.claude/skills/{name}/SKILL.md` in one fixed layout. It then adds an entry for the skill to `.ngentiq/registry.yml`. It never overwrites an existing skill and never creates a skill whose name starts with `nq-`.
+This skill takes a skill name and a description, and writes one custom skill to `{skills dir}/{name}/SKILL.md` in one fixed layout. `{skills dir}` is `.claude/skills` by default, or `.agents/skills` in an Antigravity workspace where `.claude/` does not exist and `.agents/` exists. It then adds an entry for the skill to `.ngentiq/registry.yml`. It never overwrites an existing skill and never creates a skill whose name starts with `nq-`.
 
 **Arguments**: $ARGUMENTS
 
@@ -46,10 +46,10 @@ Examples:
   /nq-create-skill lint-markdown
 ```
 
-3. No folder exists at `.claude/skills/{name}/`. List the folder `.claude/skills/{name}/` itself to check it. When the folder exists, whether or not it holds files, stop and print:
+3. No folder exists at `{skills dir}/{name}/`. List the folder `{skills dir}/{name}/` itself to check it. When the folder exists, whether or not it holds files, stop and print:
 
 ```
-ERROR: The folder .claude/skills/{name}/ already exists. Pick another name. No file changed.
+ERROR: The folder {skills dir}/{name}/ already exists. Pick another name. No file changed.
 
 Usage: /nq-create-skill <name> [description]
 
@@ -106,9 +106,9 @@ Read `${CLAUDE_SKILL_DIR}/skill-template.md`, `${CLAUDE_SKILL_DIR}/authoring-rul
 | Verdict | Present only when the skill passes or fails something |
 | Constraints | One bullet for each rule from the user's answers that holds across more than one step |
 
-Write the text to `.claude/skills/{name}/SKILL.md` with Write. Write creates the missing folders. When Write fails, print `ERROR: .claude/skills/{name}/SKILL.md was not written: {write error}. No file changed.` and stop.
+Write the text to `{skills dir}/{name}/SKILL.md` with Write. Write creates the missing folders. When Write fails, print `ERROR: {skills dir}/{name}/SKILL.md was not written: {write error}. No file changed.` and stop.
 
-Done when `.claude/skills/{name}/SKILL.md` exists, or the run has stopped.
+Done when `{skills dir}/{name}/SKILL.md` exists, or the run has stopped.
 
 ### Step 3: Add the registry entry
 
@@ -126,7 +126,7 @@ Build the entry with every field of `formats.md`, in its field order and its quo
 | `status` | `"active"` |
 | `description` | `{description}`, with each double quote in it written as `\"` and each backslash as `\\` |
 | Every list field | `[]` |
-| `artifact_path` | `".claude/skills/{name}/SKILL.md"` |
+| `artifact_path` | `"{skills dir}/{name}/SKILL.md"` |
 
 When `.ngentiq/registry.yml` is missing, Write it in the new file layout of `formats.md` with the entry in the `skills` list. Otherwise use Edit to add the entry at the end of the `skills` list and set `last_updated` to the current date. An empty `skills` list is `[]`, which the entry replaces. Set `{registry line}` to `Entry added to .ngentiq/registry.yml.` When Write or Edit fails, set `{registry line}` to `The registry entry was not written: {write error}.`
 
@@ -134,14 +134,14 @@ Done when the entry is in `.ngentiq/registry.yml` or `{registry line}` says why 
 
 ### Step 4: Check the skill file and print the result
 
-Read `.claude/skills/{name}/SKILL.md`. Test it against every check under Checks in `${CLAUDE_SKILL_DIR}/skill-template.md`. The plugin's `skills/` folder is `${CLAUDE_PLUGIN_ROOT}/skills/`. Fix each failed check with Edit, then read the file and test it again. When a check still fails after that one round, print `ERROR: .claude/skills/{name}/SKILL.md fails the check: {check}.` and stop with no further change.
+Read `{skills dir}/{name}/SKILL.md`. Test it against every check under Checks in `${CLAUDE_SKILL_DIR}/skill-template.md`. The plugin's `skills/` folder is `${CLAUDE_PLUGIN_ROOT}/skills/`. Fix each failed check with Edit, then read the file and test it again. When a check still fails after that one round, print `ERROR: {skills dir}/{name}/SKILL.md fails the check: {check}.` and stop with no further change.
 
 When every check holds, print this block. `{starter}` is `the user only` or `the user or Claude`.
 
 ```
 ## Skill created
 
-- Skill: .claude/skills/{name}/SKILL.md
+- Skill: {skills dir}/{name}/SKILL.md
 - Started by: {starter}
 - Registry: {registry line}
 
@@ -156,7 +156,7 @@ Done when every check of `skill-template.md` holds for the file and the block is
 
 - **No overwrite.** The skill never writes into an existing skill folder.
 - **No `nq-` names.** The skill never creates a skill whose name starts with `nq-`.
-- **Two files only.** The skill writes `.claude/skills/{name}/SKILL.md` and `.ngentiq/registry.yml`, and no other file.
+- **Two files only.** The skill writes `{skills dir}/{name}/SKILL.md` and `.ngentiq/registry.yml`, and no other file.
 - **Entry written directly.** The skill writes the registry entry with Write or Edit and never uses the Skill tool.
 - **Targeted registry edits.** Edit changes only the lines of the new entry and the `last_updated` line, and keeps every comment and every other entry.
 - **No invented behavior.** Every step of the new skill comes from `{description}` and the user's answers.

@@ -1,9 +1,10 @@
 // Copyright (c) 2026 Ngentiq LLC. All rights reserved.
+import path from 'node:path';
 import { isEntryPoint } from '../lib/entry-point.js';
 import { PUSH_FORM, holdsPush, localBlock, pushVerdict, } from '../lib/git-guard.js';
 import { projectRoot } from '../lib/paths.js';
-import { deny, runHook } from '../lib/run-hook.js';
-import { readStdinJson } from '../lib/stdin.js';
+import { deny, failureMessage, runHook } from '../lib/run-hook.js';
+import { readStdinJson, readStdinRaw } from '../lib/stdin.js';
 /** The blocked form and the reason on the first line, and what to run or do instead on the second. */
 export function blockMessage(block) {
     return `[ngentiq] Blocked \`${block.form}\`: ${block.reason}.\n${block.next}\n`;
@@ -16,21 +17,62 @@ export function pushBlockMessage(block) {
 export function pushNoticeMessage(notice) {
     return `[ngentiq] ${notice}`;
 }
+/** Returns true when the stdin hook payload uses Antigravity's camelCase PreToolUse schema. */
+export function isAntigravityPayload(data) {
+    return ((typeof data.toolCall === 'object' && data.toolCall !== null) ||
+        typeof data.hookEventName === 'string' ||
+        Array.isArray(data.workspacePaths));
+}
+function extractCommand(data) {
+    if (data.tool_name === 'Bash') {
+        const input = data.tool_input;
+        if (!input || typeof input !== 'object')
+            return null;
+        const command = input.command;
+        return typeof command === 'string' && command.trim() !== '' ? command : null;
+    }
+    if (typeof data.toolCall === 'object' && data.toolCall !== null) {
+        const toolCall = data.toolCall;
+        if (toolCall.name !== 'run_command')
+            return null;
+        const args = toolCall.args;
+        if (!args || typeof args !== 'object')
+            return null;
+        const command = args.CommandLine;
+        return typeof command === 'string' && command.trim() !== '' ? command : null;
+    }
+    return null;
+}
+function containsPath(parent, child) {
+    const rel = path.relative(path.resolve(parent), path.resolve(child));
+    return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+function resolveInstallRoot(data, cwd, options) {
+    if (options.installRoot !== undefined)
+        return options.installRoot;
+    if (isAntigravityPayload(data)) {
+        if (Array.isArray(data.workspacePaths)) {
+            const matching = data.workspacePaths
+                .filter((entry) => typeof entry === 'string' && entry !== '' && containsPath(entry, cwd))
+                .sort((a, b) => path.resolve(b).length - path.resolve(a).length);
+            if (matching.length > 0)
+                return matching[0];
+        }
+        if (typeof data.cwd === 'string' && data.cwd !== '')
+            return data.cwd;
+    }
+    return projectRoot();
+}
 /**
- * Returns the deny message for a Bash call the guard blocks, or null to pass it. A form that
- * destroys work on this machine is blocked wherever it stands in the line. A `git checkout` of
- * one name is judged by asking git in the folder the command runs in. A push is judged against
- * the protected branches of the repository it targets. `data.cwd` is the folder the command
- * runs in.
+ * Returns the deny message for a Bash (Claude Code) or run_command (Antigravity) call the guard
+ * blocks, or null to pass it. A form that destroys work on this machine is blocked wherever it
+ * stands in the line. A `git checkout` of one name is judged by asking git in the folder the
+ * command runs in. A push is judged against the protected branches of the repository it targets.
+ * `data.cwd` is the folder the command runs in.
  */
 export function guardGit(data, options = {}) {
-    if (data.tool_name !== 'Bash')
-        return null;
-    const input = data.tool_input;
-    if (!input || typeof input !== 'object')
-        return null;
-    const command = input.command;
-    if (typeof command !== 'string' || command.trim() === '')
+    const command = extractCommand(data);
+    if (command === null)
         return null;
     const cwd = typeof data.cwd === 'string' && data.cwd !== '' ? data.cwd : process.cwd();
     const env = options.env ?? process.env;
@@ -39,12 +81,44 @@ export function guardGit(data, options = {}) {
         return blockMessage(block);
     if (!holdsPush(command))
         return null;
-    const verdict = pushVerdict(command, cwd, options.installRoot ?? projectRoot(), env);
+    const verdict = pushVerdict(command, cwd, resolveInstallRoot(data, cwd, options), env);
     if (!verdict.pass)
         return pushBlockMessage(verdict.block);
     if (verdict.notice !== undefined)
         options.onNotice?.(pushNoticeMessage(verdict.notice));
     return null;
+}
+/** Runs git-guard for an Antigravity PreToolUse hook, always emitting JSON on stdout with exit 0. */
+export function runAntigravityEntryPoint() {
+    try {
+        const raw = readStdinRaw();
+        if (raw === '') {
+            throw new Error('empty hook input on stdin');
+        }
+        const parsed = JSON.parse(raw);
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+            throw new Error('hook input on stdin must be a JSON object');
+        }
+        const payload = parsed;
+        let notice;
+        const message = guardGit(payload, {
+            onNotice: (text) => {
+                notice = text;
+            },
+        });
+        if (message !== null) {
+            process.stdout.write(`${JSON.stringify({ decision: 'deny', reason: message.trimEnd() })}\n`);
+            return;
+        }
+        if (notice !== undefined) {
+            process.stdout.write(`${JSON.stringify({ decision: 'allow', reason: notice })}\n`);
+            return;
+        }
+        process.stdout.write('{}\n');
+    }
+    catch (err) {
+        process.stdout.write(`${JSON.stringify({ decision: 'deny', reason: failureMessage('git-guard', err, 'deny') })}\n`);
+    }
 }
 if (isEntryPoint(import.meta.url)) {
     await runHook('git-guard', 'PreToolUse', () => {

@@ -60,7 +60,7 @@ Print the `Page` line only for `list` when `{pages}` is more than 1 without `--a
 | `tags` | "Which tags describe {id}, separated by commas?" | `[]` |
 | `artifact_path` | "What is the path of the {type} file? The default is {default path}." | `{default path}` |
 
-`{default path}` is `.claude/agents/{id}.md` for an agent and `.claude/skills/{id}/SKILL.md` for a skill.
+`{default path}` is `.claude/agents/{id}.md` for an agent, and `.claude/skills/{id}/SKILL.md` for a skill, or `.agents/skills/{id}/SKILL.md` when `.claude/` does not exist and `.agents/` exists.
 
 ## Questions for update
 

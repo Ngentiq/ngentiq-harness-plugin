@@ -84,13 +84,14 @@ Done when `source_kind`, `source`, `prd`, `repository`, the ask and the plan-onl
 
 ### Step 2: Gate the PRD
 
-Run this step only when `source_kind` is `prd`. Invoke `ngentiq:nq-review-prd` with the Skill tool and `{PRD file}` as its argument. Read its `Verdict:` line.
+Run this step only when `source_kind` is `prd`. Read `{PRD file}` and check its first `**Status**:` line, with spaces trimmed and case ignored.
 
-On any verdict other than `PASS`, or with no `Verdict:` line, print the review's findings. Stop with `Verdict: FAIL (PRD review)`, and write no file.
+- When the status is `Approved` or `In Progress`, skip `ngentiq:nq-review-prd` because the PRD is already reviewed and approved.
+- For any other status, or when no `**Status**:` line exists, invoke `ngentiq:nq-review-prd` with the Skill tool and `{PRD file}` as its argument. Read its `Verdict:` line. On any verdict other than `PASS`, or with no `Verdict:` line, print the review's findings. Stop with `Verdict: FAIL (PRD review)`, and write no file.
 
-On `PASS`, read every row of section 3.2 Functional Requirements of `{PRD file}`. Take each row's id, such as `FR-001`, with its requirement, its priority and its acceptance criteria.
+Read every row of section 3.2 Functional Requirements of `{PRD file}`. Take each row's id, such as `FR-001`, with its requirement, its priority and its acceptance criteria.
 
-Done when the review passed and every functional requirement is taken, the run has stopped, or `source_kind` is not `prd`.
+Done when the PRD is already approved or the review passed and every functional requirement is taken, the run has stopped, or `source_kind` is not `prd`.
 
 ### Step 3: Choose the plan folder
 
@@ -111,6 +112,8 @@ Then find the code that the source touches. List folders, search the file text a
 In a run across repositories, do this in each repository, and name each file by its full path.
 
 For an ask, clarify it now, before any unit is cut. Find each open point that changes the work, such as the scope, a choice between two designs or the expected output. One example is a new function beside others that all trim their input, where the ask does not say whether the new one trims. Ask the user about each open point with `AskUserQuestion`, one question at a time. Ask nothing that the code answers, and nothing that the ask already answers, as an ask that `nq-work` clarified and handed over does. Record each answer as a clarification of the ask. The clarifications go into the `# Ask 1` section of `handoff.md` in Step 7, under the ask. Without `AskUserQuestion` and with an open point, print the question and stop with `Verdict: ERROR (question unanswered)`. A declined question also stops the run with that verdict. A PRD and a feature plan are reviewed documents, and this paragraph does not apply to them.
+
+For a PRD, also read any Open Questions section in `{PRD file}` and any rulings the user gave in the conversation on those questions. Record each ruling as a clarification under `# Ask 1` of `handoff.md` in Step 7, under `Build the PRD {PRD file}.`, so every unit and `nq-work` validation honors those rulings.
 
 Done when every existing file that a unit will name has been read, and an ask has no open point left, or the run has stopped.
 
@@ -164,7 +167,7 @@ In a run across repositories, write one plan folder per repository that has a un
 |----------------|-------|
 | `source_kind`, `source` and `prd` | `ask`, `ask` and empty, whatever the source is. `nq-work` validates a repository's change against the `# Ask` sections, and the whole source asks for more than one repository builds. |
 | `repository` | The full path of the folder's repository. |
-| `# Ask 1` | The path of the source, when it is a PRD or a feature plan. Then the part of the source that this repository builds, word for word where the source states it. With a PRD, that part holds each functional requirement that the folder's units serve, in full. Then each part of the contract that this repository provides or uses, quoted from `# Contract`. |
+| `# Ask 1` | The path of the source, when it is a PRD or a feature plan. Then the part of the source that this repository builds, word for word where the source states it. With a PRD, that part holds each functional requirement that the folder's units serve, in full, followed by each ruling on PRD open questions recorded in Step 4 that applies to this repository. Then each part of the contract that this repository provides or uses, quoted from `# Contract`. |
 | `# Contract` | The contract of Step 5 in full. Every plan folder of the run holds the same text. |
 
 Done when every replaced unit file is deleted, every new unit file is written with `status: pending`, and `handoff.md` holds the keys and sections above. In a run across repositories, that holds for the plan folder of each repository.

@@ -1,6 +1,6 @@
 ---
 name: nq-setup
-description: Write the project configuration file .ngentiq/config.yml from facts found in the project and the user's answers, and offer a note for the CLAUDE.md of each child repository.
+description: Write the project configuration file .ngentiq/config.yml from facts found in the project and the user's answers, and offer a note for the instruction file of each child repository.
 when_to_use: Load it for a request to set up the project, or when .ngentiq/config.yml is missing or lacks a key this skill writes, and send the registration of lint commands to nq-setup-lint.
 argument-hint: "[--dry-run]"
 allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**) Bash(node "${CLAUDE_PLUGIN_ROOT}/dist/cli/*" *) Skill(ngentiq:*)
@@ -10,7 +10,7 @@ allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**) Bash(node "${CLAUDE_PLUGIN_ROOT}/
 
 # nq-setup
 
-This skill detects the project's name, type, default branch, test command, typecheck command, sub-projects and protected branches. For a new codebase it recommends that `nq-work` fix `warning` findings too. After the user confirms the values it writes them to `.ngentiq/config.yml`. On the user's yes it also writes a note at the top of the `CLAUDE.md` of each child repository, which tells a person who starts a session there where the plugin is installed. A key it does not write keeps its default, and the skill writes no other file and never replaces an existing `.ngentiq/config.yml`.
+This skill detects the project's name, type, default branch, test command, typecheck command, sub-projects and protected branches. For a new codebase it recommends that `nq-work` fix `warning` findings too. After the user confirms the values it writes them to `.ngentiq/config.yml`. On the user's yes it also writes a note at the top of the instruction file, `CLAUDE.md` or `AGENTS.md`, of each child repository, which tells a person who starts a session there where the plugin is installed. A key it does not write keeps its default, and the skill writes no other file and never replaces an existing `.ngentiq/config.yml`.
 
 **Arguments**: $ARGUMENTS
 
@@ -158,9 +158,9 @@ Done when the run has gone to Step 7 with `Verdict: PASS` or `Verdict: ERROR`.
 
 Every run reaches this step, with or without a verdict from an earlier step. A child repository is a folder directly under the project root that holds an entry named `.git`, as a folder or as a file. List the folders directly under the project root and take each child repository. With none, go to Step 8.
 
-Read `${CLAUDE_SKILL_DIR}/child-note.md` in full. The note is the block of that file, with `{install root}` replaced by the full path of the project root. Read the `CLAUDE.md` at the root of each child repository, and take the child's state from the first row that matches.
+Read `${CLAUDE_SKILL_DIR}/child-note.md` in full. The note is the block of that file, with `{install root}` replaced by the full path of the project root. Read the instruction file at the root of each child repository. Use `CLAUDE.md` by default, or use `AGENTS.md` when `CLAUDE.md` does not exist and `AGENTS.md` exists and does not start with `@[CLAUDE.md]`. Take the child's state from the first row that matches.
 
-| `CLAUDE.md` of the child | State |
+| Instruction file of the child | State |
 |--------------------------|-------|
 | It does not exist, or it holds neither marker line of the note | `no note` |
 | It holds one marker line and not the other | `one marker` |
@@ -174,7 +174,7 @@ Change nothing and go to Step 8 when one of these holds:
 - The `AskUserQuestion` tool is not available.
 - No child is `no note` or `differs`.
 
-Otherwise ask one question with `AskUserQuestion`, once per run: "Write the ngentiq note at the top of CLAUDE.md in these child repositories?" In the question, name each `no note` child as one that gets the note and each `differs` child as one whose note is replaced. The options are below.
+Otherwise ask one question with `AskUserQuestion`, once per run: "Write the ngentiq note at the top of the instruction file in these child repositories?" In the question, name each `no note` child and its target file, `CLAUDE.md` or `AGENTS.md`, as one that gets the note, and each `differs` child as one whose note is replaced. The options are below.
 
 | Option | Action |
 |--------|--------|
@@ -183,11 +183,11 @@ Otherwise ask one question with `AskUserQuestion`, once per run: "Write the ngen
 
 | Child | Write |
 |-------|-------|
-| `no note`, with no `CLAUDE.md` | Create the file with the Write tool. It holds the note and nothing else. The child's state is then `added`. |
-| `no note`, with a `CLAUDE.md` | Add the note before the first line of the file with the Edit tool, with one blank line after the note. The child's state is then `added`. |
+| `no note`, with no instruction file | Create `CLAUDE.md` with the Write tool. It holds the note and nothing else. The child's state is then `added`. |
+| `no note`, with an existing `CLAUDE.md` or `AGENTS.md` | Add the note before the first line of the file with the Edit tool, with one blank line after the note. The child's state is then `added`. |
 | `differs` | Replace the lines from the first marker line to the last marker line with the note, with the Edit tool. The child's state is then `replaced`. |
 
-Change no other line of a child's `CLAUDE.md`, and never change the file of a `one marker` child. Its user repairs that note. When the Write tool or the Edit tool fails, the child's state is `write failed`. Commit nothing in a child repository.
+Change no other line of a child's instruction file, and never change the file of a `one marker` child. Its user repairs that note. When the Write tool or the Edit tool fails, the child's state is `write failed`. Commit nothing in a child repository.
 
 The note is guidance and blocks nothing. This step changes no verdict.
 
@@ -230,8 +230,8 @@ Verdict: {PASS|ERROR}
 
 ## Constraints
 
-- **Two kinds of file change.** Write or edit only `.ngentiq/config.yml` and, on the user's yes in Step 7, the note in the `CLAUDE.md` of a child repository. The run files line, the worktrees line and the plan folders line each offer a line for `.gitignore`, and the user adds it.
-- **The note only.** In a child repository, change only the lines of the note in its `CLAUDE.md`, and commit nothing there.
+- **Two kinds of file change.** Write or edit only `.ngentiq/config.yml` and, on the user's yes in Step 7, the note in the instruction file of a child repository. The run files line, the worktrees line and the plan folders line each offer a line for `.gitignore`, and the user adds it.
+- **The note only.** In a child repository, change only the lines of the note in its `CLAUDE.md` or `AGENTS.md`, and commit nothing there.
 - **No replacement.** Never write over an existing `.ngentiq/config.yml`. Add only lacking keys of the key set, and keep every other key and comment as it is. Every existing entry of `verification.check_commands` stays as it is.
 - **Declared facts only.** Every value comes from a rule in `detect.md` or from the user. Sub-projects are offered and never written without the user's choice.
 - **Confirmation first.** Write nothing before the user chooses to write in Step 4, and no note before the user chooses to write it in Step 7.

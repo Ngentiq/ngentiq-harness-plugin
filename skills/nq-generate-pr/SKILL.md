@@ -181,9 +181,9 @@ Done when every placeholder of the layout is filled or left out as the layout sa
 
 ### Step 6: Write the text to its file
 
-The file path is `tmp/pr/{date}-{slug}.md` under `{root}`. `{date}` is today's date as `YYYYMMDD`, taken from the current date that Claude Code gives the session. `{slug}` is `{branch}` in lowercase, with each run of characters other than letters and digits turned into one hyphen. The branch `feature/Add_Login` gives the slug `feature-add-login`.
+The file path is `tmp/pr/{date}-{slug}.md` under `{root}`. `{written path}` is `tmp/pr/{date}-{slug}.md` when the run targets the install root, and `{root}/tmp/pr/{date}-{slug}.md` in a run with `--repo`. `{date}` is today's date as `YYYYMMDD`, taken from the current date that Claude Code gives the session. `{slug}` is `{branch}` in lowercase, with each run of characters other than letters and digits turned into one hyphen. The branch `feature/Add_Login` gives the slug `feature-add-login`.
 
-Read the file path with `Read`. A successful read shows that the file exists. `Write` then replaces it. Write the text of Step 5 to the file path with `Write`. When `Write` fails or is denied, stop and print `ERROR: The text could not be written to tmp/pr/{date}-{slug}.md.` and then `Verdict: ERROR (write failed)`.
+Read the file path with `Read`. A successful read shows that the file exists. `Write` then replaces it. Write the text of Step 5 to the file path with `Write`. When `Write` fails or is denied, stop and print `ERROR: The text could not be written to {written path}.` and then `Verdict: ERROR (write failed)`.
 
 Done when the file at the file path holds the text of Step 5, or when the run has stopped.
 
@@ -192,7 +192,7 @@ Done when the file at the file path holds the text of Step 5, or when the run ha
 Print the text of Step 5, then a blank line, then the block below. Print the line `The file existed and was replaced with this text.` only when Step 6 found the file in place.
 
 ```
-Pull request text written to: tmp/pr/{date}-{slug}.md
+Pull request text written to: {written path}
 The file existed and was replaced with this text.
 Base: {base} ({base-id})
 Head: {branch} ({head-id})
