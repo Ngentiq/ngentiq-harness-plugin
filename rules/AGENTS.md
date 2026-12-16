@@ -42,3 +42,12 @@ If `.ngentiq/config.yml` sets `model_selection.<kind>.model` to a value that `in
 ## Project instructions
 
 When a skill instructs you to read or check `CLAUDE.md`, check `AGENTS.md` in the same folder if it exists.
+
+## Using the skills
+
+Always use the installed `nq-*` skills whenever a task matches one, instead of running raw git, GitHub CLI, review, test, or planning commands directly. Read the matching `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` in full and follow its steps:
+
+- Writing or opening a pull request: run `nq-generate-pr` first, then `nq-open-pr` (with `--update-text` when updating an open pull request's text). Never bypass them with raw `gh pr create`.
+- Reporting what is done, open, or waiting: run `nq-check-state` first.
+- Scanning for secrets, checking commits, reviewing code, validating a change, or running a multi-step build: use `nq-scan-secrets`, `nq-enforce-commit`, `nq-review-code`, `nq-validate`, `nq-work`, `nq-implement`, and `nq-build`.
+- Any other task whose purpose matches a skill in `${CLAUDE_PLUGIN_ROOT}/skills/`: load that skill and follow it.
