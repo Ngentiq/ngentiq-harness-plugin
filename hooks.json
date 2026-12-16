@@ -1,0 +1,16 @@
+{
+  "ngentiq-git-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/antigravity-git-guard.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

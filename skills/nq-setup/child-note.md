@@ -3,7 +3,7 @@
 
 # Note for a child repository
 
-Step 7 writes the note below at the top of a child repository's `CLAUDE.md`. The note is every line of the block, from the first marker line to the last marker line. The two marker lines stay exactly as written, so that a later run finds the note.
+Step 7 writes the note below at the top of a child repository's `CLAUDE.md` or `AGENTS.md`. The note is every line of the block, from the first marker line to the last marker line. The two marker lines stay exactly as written, so that a later run finds the note.
 
 ```markdown
 <!-- ngentiq note, first line. nq-setup replaces the lines from here to the last line of the note. -->

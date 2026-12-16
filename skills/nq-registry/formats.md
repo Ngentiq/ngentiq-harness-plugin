@@ -4,7 +4,7 @@
 
 ## The registry file
 
-The registry file is `.ngentiq/registry.yml`, a YAML file at the project root. It holds one entry for each custom agent and each custom skill of the project. A custom agent is the file `.claude/agents/{id}.md`. A custom skill is the file `.claude/skills/{id}/SKILL.md`.
+The registry file is `.ngentiq/registry.yml`, a YAML file at the project root. It holds one entry for each custom agent and each custom skill of the project. A custom agent is the file `.claude/agents/{id}.md`. A custom skill is the file `.claude/skills/{id}/SKILL.md`, or `.agents/skills/{id}/SKILL.md` in an Antigravity workspace where `.claude/` does not exist and `.agents/` exists.
 
 The file has these top-level keys, in this order.
 
@@ -35,7 +35,7 @@ Every entry has every field below, in this order. A string value is written in d
 | `domain_expertise` | list of strings | yes | Areas of work, such as `"api-design"`, or `[]` |
 | `capabilities` | list of strings | yes | Capability keywords, such as `"code-review"`, or `[]` |
 | `tags` | list of strings | yes | Free keywords, such as `"backend"`, or `[]` |
-| `artifact_path` | string | yes | The path of the agent file or skill file, relative to the project root. The default is `.claude/agents/{id}.md` for an agent and `.claude/skills/{id}/SKILL.md` for a skill. |
+| `artifact_path` | string | yes | The path of the agent file or skill file, relative to the project root. The default is `.claude/agents/{id}.md` for an agent, and `.claude/skills/{id}/SKILL.md` for a skill, or `.agents/skills/{id}/SKILL.md` when `.claude/` does not exist and `.agents/` exists. |
 
 An archived entry stays in the file with all its fields. Every date is the current date when the entry is written, in the form `YYYY-MM-DD`.
 

@@ -28,8 +28,8 @@ Dry run: nothing was written.
 
 Child repositories
 
-| Child repository | Note in CLAUDE.md |
-|------------------|-------------------|
+| Child repository | Note in instruction file |
+|------------------|--------------------------|
 | {child} | {note state} |
 
 Run files land in tmp/, which git does not ignore here. Add the line tmp/ to .gitignore to keep them out of commits.

@@ -2,15 +2,15 @@
 
 # ngentiq
 
-ngentiq is a plugin for Claude Code. It adds skills that plan, build, review and commit work in a project. A skill is a command you type in a Claude Code session, such as `/ngentiq:nq-work`. The plugin also adds one hook, the git guard, which blocks git commands that destroy local work and pushes to protected branches.
+ngentiq is a plugin for Claude Code and Antigravity. It adds skills that plan, build, review and commit work in a project. A skill is a command you run in a session, such as `/ngentiq:nq-work` in Claude Code or by skill name in Antigravity. The plugin also adds one hook, the git guard, which blocks git commands that destroy local work and pushes to protected branches.
 
-This repository is a Claude plugin marketplace with one plugin, `ngentiq`. It is open source under the Apache License 2.0. This version, 0.1.0-rc.3, is a release candidate of 0.1.0. Expect rough edges, and see "Known defects" below.
+This repository is a plugin marketplace with one plugin, `ngentiq`. It is open source under the Apache License 2.0. This version, 0.1.0-rc.4, is a release candidate of 0.1.0. Expect rough edges, and see "Known defects" below.
 
 ## What it needs
 
 | Need | Detail |
 |---|---|
-| Claude Code | Version 2.1.295 or later |
+| Claude Code or Antigravity | Claude Code 2.1.295 or later, or Antigravity with plugin and hook support |
 | Node.js | Version 20 or later, with `node` on the path |
 | git | Any current version. Claude Code clones this repository with git. You need no GitHub account |
 
@@ -65,6 +65,27 @@ Choose this when you want the plugin, and its git guard, in every project on the
 Know this before you choose it. In a project with no `git.protected_branches` list, the git guard protects `main` and `master` and lets Claude Code push any other branch. A project whose main branch has another name is not protected until you list that branch. `/ngentiq:nq-setup` writes the list, and `/ngentiq:nq-status` warns while a project has none.
 
 One more choice in step 3 installs the plugin for all collaborators on the repository. It writes the plugin into `.claude/settings.json`, which the repository shares. Committing that entry turns the plugin on for your collaborators and does not download it to their machines. Each collaborator runs `claude plugin install ngentiq@ngentiq --scope project` once per clone.
+
+### Install for Antigravity
+
+The repository ships Antigravity manifests and hooks alongside the Claude Code files: `plugin.json`, `hooks.json`, `hooks/antigravity-git-guard.mjs`, `rules/AGENTS.md` and `skills/`.
+
+1. Clone this repository into `.agents/plugins/ngentiq/` in your workspace or `~/.gemini/config/plugins/ngentiq/` for the whole account. Alternatively, keep the clone in another folder and register its parent folder in `.agents/plugins.json` or `~/.gemini/config/plugins.json`:
+
+   ```json
+   {
+     "entries": [
+       {
+         "path": "<parent folder containing ngentiq>",
+         "include_only": ["ngentiq"]
+       }
+     ]
+   }
+   ```
+
+2. Run `nq-setup` once in the workspace to write `.ngentiq/config.yml`, then run `nq-status` to verify the configuration.
+
+`rules/AGENTS.md` holds the mapping table that the model reads when a skill names a Claude Code tool, path variable or model.
 
 ## Update
 
@@ -384,13 +405,10 @@ These defects are known in this version and wait for a later one.
 
 | Skill | Defect | Workaround |
 |---|---|---|
-| `nq-implement` | It builds a PRD from the fixed ask `Build the PRD <PRD file>.`, with no place for your rulings on the PRD's open questions | Write each ruling into the PRD's text before you approve the PRD |
-| `nq-implement` | It reviews the PRD a second time, after `nq-build` has reviewed it and you have approved it | Let the second review run. When it does not pass, settle its findings in the PRD and run the command again |
 | `nq-review-prd` | It has no flag for a claim that the code neither holds nor contradicts, so two reviews of one PRD can give two verdicts. The count that decides whether it checks claims itself or starts agents is ambiguous too | Read the findings and not only the verdict. Reword or remove the claim in the PRD, then review again |
 | `nq-generate-prd` | It has no instruction for a description that the code contradicts, and it names no fallback when it cannot ask you a question | Check your description against the code first, and read what the PRD says about existing code. Run the skill in a session where Claude can ask you questions |
 | The PRD template | It has no form for a feature that creates no file, no value for a component that stays unchanged, no rule for who owns a risk, and nothing for a key that exists but is new to the skill | Fill those places in the PRD by hand before the review |
 | `nq-prd-status` | Every open question stays `Open` in a PRD that moves to Approved | Close each open question in the PRD by hand |
-| `nq-generate-pr` | Its last step prints the file's path as `tmp/pr/...`, with no folder in front | With `--repo`, look for the file under the target repository, not under the install root |
 | `nq-generate-pr` | It has no rule for a branch that holds more than one piece of work. It takes one `--prd` and one `--plan`, finds no plan folder from the diff, and can list `npm test` and `npm run test` as two commands | Keep one piece of work per branch. Otherwise name the PRD and the plan yourself and edit the text by hand |
 | `nq-generate-pr` | It reads the whole diff, and a large diff can come back cut short. In one run that happened at 93 KB | Keep the branch small. For a large branch, check the text against the output of `git diff --stat` |
 | `nq-review-code` | Two reviews of the same files can reach different verdicts. No rule chooses between two checks that both fit a fault. The skill does not say whether an uncaught exception in a command-line script is a crash. The checks are worded for code, with no rule for Markdown instruction files. A review of named paths has no diff, so it cannot limit its findings to the changed lines | Read the findings and not only the verdict. The checkpoint of `nq-work` lists every finding. Review a change with `--branch <ref>` or `--staged`, which have a diff |

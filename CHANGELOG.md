@@ -4,6 +4,12 @@
 
 Each version of the plugin `ngentiq` has one section.
 
+## 0.1.0-rc.4
+
+- The plugin now supports Antigravity alongside Claude Code. The package includes `plugin.json`, `hooks.json`, `hooks/antigravity-git-guard.mjs` and `rules/AGENTS.md`, and `README.md` documents how to install the plugin in Antigravity. `nq-setup` supports `AGENTS.md` in child repositories, `nq-list-capabilities` lists `.agents/skills/*/SKILL.md` alongside `.claude/skills/*/SKILL.md`, and `nq-create-skill` writes to `.agents/skills/` when `.claude/` is absent and `.agents/` exists.
+- `nq-implement` skips a second `nq-review-prd` pass when a PRD already has status `Approved` or `In Progress`, and records your rulings on PRD open questions under `# Ask 1` in `handoff.md` in both single-repository and multi-repository runs.
+- `nq-generate-pr` prints `{root}/tmp/pr/{date}-{slug}.md` when run with `--repo`, and uses that path in its write error message.
+
 ## 0.1.0-rc.3
 
 The first public version, under the Apache License 2.0. It is a release candidate of 0.1.0.

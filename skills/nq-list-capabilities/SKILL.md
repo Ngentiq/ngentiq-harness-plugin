@@ -32,7 +32,7 @@ Examples:
 
 ### Step 1: Find the installed skills
 
-Claude lists the files that match `${CLAUDE_PLUGIN_ROOT}/skills/*/SKILL.md`, the plugin's skills, and the files that match `.claude/skills/*/SKILL.md`, the project's custom skills. Each listed file is one installed skill file. Its source is `ngentiq` for a file under `${CLAUDE_PLUGIN_ROOT}/skills/` and `project` for a file under `.claude/skills/`. When no file matches, Claude prints the line below and stops.
+Claude lists the files that match `${CLAUDE_PLUGIN_ROOT}/skills/*/SKILL.md`, the plugin's skills, and the files that match `.claude/skills/*/SKILL.md` or `.agents/skills/*/SKILL.md`, the project's custom skills. Each listed file is one installed skill file. Its source is `ngentiq` for a file under `${CLAUDE_PLUGIN_ROOT}/skills/` and `project` for a file under `.claude/skills/` or `.agents/skills/`. When no file matches, Claude prints the line below and stops.
 
 ```
 No skills are installed.
