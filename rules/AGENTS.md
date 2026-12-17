@@ -1,29 +1,29 @@
 <!-- Copyright (c) 2026 Ngentiq LLC. All rights reserved. -->
 
-# ngentiq runtime guide for Antigravity
+# ngentiq runtime guide for Antigravity, Codex, and Grok Build (Cursor)
 
-The `nq-*` skills in this plugin are written to run in both Claude Code and Antigravity. When you run in Antigravity, apply the mappings below whenever a skill names a Claude Code variable, tool, or model.
+The `nq-*` skills in this plugin are written to run in Claude Code, Antigravity, Codex, and Grok Build (Cursor). When you run outside Claude Code, apply the mappings below whenever a skill names a Claude Code variable, tool, or model.
 
 ## Paths
 
-Antigravity does not expand Claude Code path variables inside skill markdown. Resolve them from the path of the `SKILL.md` file you read:
+Antigravity, Codex, and Grok Build (Cursor) do not expand Claude Code path variables inside skill markdown. Resolve them from the path of the `SKILL.md` file you read:
 
 - `${CLAUDE_SKILL_DIR}` is the directory that holds the active `SKILL.md` file.
-- `${CLAUDE_PLUGIN_ROOT}` is the plugin root directory, two levels above `skills/<name>/SKILL.md` (the parent of `skills/`).
+- `${CLAUDE_PLUGIN_ROOT}` is the plugin root directory, two levels above `skills/<name>/SKILL.md` (the parent of `skills/`). When a skill is loaded through a symlink (for example under `.agents/skills/` or `.cursor/skills/`), resolve `${CLAUDE_PLUGIN_ROOT}` from the symlink target's real path so it points to the plugin directory holding `plugin.json` and `dist/`.
 - Ignore the `allowed-tools` line in skill frontmatter. It is a Claude Code permission declaration.
 
 ## Tools
 
-Map Claude Code tool names in skill steps to their Antigravity equivalents:
+Map Claude Code tool names in skill steps to your runtime's equivalents:
 
-| Claude Code | Antigravity |
-|---|---|
-| `Bash` | `run_command` |
-| `AskUserQuestion` | `ask_question` |
-| `Agent` (general-purpose) | `invoke_subagent` with `TypeName: "self"` |
-| `Agent` (`Explore`) | `invoke_subagent` with `TypeName: "research"` |
-| `Skill` (`ngentiq:nq-*`) | Read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` in full and follow its steps |
-| `Read`, `Write`, `Edit` | `read_file`, `write_file`, `edit_file` |
+| Claude Code | Antigravity | Codex | Grok Build (Cursor) |
+|---|---|---|---|
+| `Bash` | `run_command` | `exec_command` | `Shell` |
+| `AskUserQuestion` | `ask_question` | `request_user_input_async` (or ask in chat) | Ask in chat |
+| `Agent` (general-purpose) | `invoke_subagent` with `TypeName: "self"` | `collaboration.spawn_agent` | `Task` (`generalPurpose`) |
+| `Agent` (`Explore`) | `invoke_subagent` with `TypeName: "research"` | `collaboration.spawn_agent` (read-only prompt) | `Task` (`explore`) |
+| `Skill` (`ngentiq:nq-*`) | Read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` in full and follow its steps | Read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` in full and follow its steps | Read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` in full and follow its steps |
+| `Read`, `Write`, `Edit` | `read_file`, `write_file`, `edit_file` | `exec_command` / `apply_patch` | `Read`, `Write`, `StrReplace` |
 
 ## Models
 
