@@ -1,20 +1,27 @@
 <!-- Copyright (c) 2026 Ngentiq LLC. All rights reserved. -->
 
-# ngentiq
+# ngentiq harness
 
-ngentiq is a plugin for Claude Code and Antigravity. It adds skills that plan, build, review and commit work in a project. A skill is a command you run in a session, such as `/ngentiq:nq-work` in Claude Code or by skill name in Antigravity. The plugin also adds one hook, the git guard, which blocks git commands that destroy local work and pushes to protected branches.
+The ngentiq harness helps your AI coding agent plan, build, review and commit changes. Its Git guard blocks destructive Git commands and pushes to protected branches.
+
+[Choose your client and install the harness](https://ngentiq.com/products/harness#install)
+
+## Supported clients
+
+| Client | Installation | Git guard |
+|---|---|---|
+| Claude Code | [Add the marketplace](#install-in-claude-code) in Claude Code 2.1.295 or later | Checks Bash commands with `PreToolUse` |
+| Antigravity | [Register the plugin](#install-for-antigravity) with plugin and hook support | Checks `run_command` |
+| Codex | [Install the skills](#install-for-codex) and approve the hook with `/hooks` | Checks Bash commands with `PreToolUse` |
+| Grok Build (Cursor) | [Install the Cursor skills](#install-for-grok-build-cursor) | Checks `beforeShellExecution` |
 
 This repository is a plugin marketplace with one plugin, `ngentiq`. It is open source under the Apache License 2.0. This version, 0.1.0-rc.6, is a release candidate of 0.1.0. Expect rough edges, and see "Known defects" below.
 
 ## What it needs
 
-| Need | Detail |
-|---|---|
-| Claude Code or Antigravity | Claude Code 2.1.295 or later, or Antigravity with plugin and hook support |
-| Node.js | Version 20 or later, with `node` on the path |
-| git | Any current version. Claude Code clones this repository with git. You need no GitHub account |
+Install Git and Node.js 20 or later. Make sure your terminal can find `node`. You need no GitHub account to clone the public repository.
 
-## Install
+## Install in Claude Code
 
 The default is an install for one folder. The plugin then runs only in sessions that start in that folder.
 
@@ -99,7 +106,12 @@ node ngentiq-harness-plugin/install.mjs grok
 
 This links all `nq-*` skills into `.cursor/skills/`, registers the fail-closed `beforeShellExecution` git guard in `.cursor/hooks.json`, and writes the runtime rule in `.cursor/rules/ngentiq.mdc`.
 
+For Codex and Grok Build, ask your agent to run `nq-setup` in your project. Run `nq-status` to check the configuration.
+
 ## Update
+
+For Antigravity, Codex and Grok Build, keep the clone in place. Pull the latest changes in the clone and repeat your install command in the original workspace. Use the same scope as before.
+
 
 Claude Code does not update a marketplace that you added yourself unless you turn auto-update on for it. In a session, run `/plugin`, go to the Marketplaces tab, select this marketplace and turn auto-update on. To update by hand, run the first two commands in a terminal and the third in each open Claude Code session.
 
@@ -125,7 +137,7 @@ An update leaves your `.ngentiq/config.yml` alone, because that file is in your 
 
 ## The skills
 
-Type a skill as `/ngentiq:<name>`. `/ngentiq:nq-list-capabilities` prints all of them with their arguments. Claude may also start a skill by itself when your request fits it. The skills marked "you only" run only when you type them.
+In Claude Code, type a skill as `/ngentiq:<name>`. `/ngentiq:nq-list-capabilities` prints all of them with their arguments. Claude may also start a skill by itself when your request fits it. The skills marked "you only" run only when you type them.
 
 ### Set up and check the plugin
 
@@ -330,7 +342,7 @@ The secret scan runs before the checkpoint and before pull request text, and not
 
 ## The git guard
 
-The guard checks every Bash command that Claude Code runs, before it runs.
+Each client calls the guard through the hook in the supported clients table. The examples below use Claude Code.
 
 | Blocked | Examples |
 |---|---|
@@ -429,7 +441,7 @@ These defects are known in this version and wait for a later one.
 
 Open an issue in this repository's GitHub issues: https://github.com/Ngentiq/ngentiq-harness-plugin/issues. Put these in it:
 
-- The plugin's version, from `/ngentiq:nq-status`, and your Claude Code version.
+- The plugin's version, from `/ngentiq:nq-status`, and the name and version of your AI client.
 - The command you typed, with its arguments.
 - What you expected, and what happened.
 - The last lines of the output, with its `ERROR:` line or its `Verdict:` line.
