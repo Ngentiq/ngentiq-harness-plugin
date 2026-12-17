@@ -24,7 +24,7 @@ export function isAntigravityPayload(data) {
         Array.isArray(data.workspacePaths));
 }
 function extractCommand(data) {
-    if (data.tool_name === 'Bash') {
+    if (data.tool_name === 'Bash' || data.tool_name === 'Shell') {
         const input = data.tool_input;
         if (!input || typeof input !== 'object')
             return null;
@@ -41,23 +41,38 @@ function extractCommand(data) {
         const command = args.CommandLine;
         return typeof command === 'string' && command.trim() !== '' ? command : null;
     }
+    // Cursor / Grok Build beforeShellExecution passes the shell command at the top level.
+    if (data.tool_name === undefined && data.toolCall === undefined && typeof data.command === 'string') {
+        return data.command.trim() !== '' ? data.command : null;
+    }
     return null;
 }
 function containsPath(parent, child) {
     const rel = path.relative(path.resolve(parent), path.resolve(child));
     return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
 }
+function pickWorkspaceRoot(roots, cwd) {
+    if (!Array.isArray(roots))
+        return null;
+    const matching = roots
+        .filter((entry) => typeof entry === 'string' && entry !== '' && containsPath(entry, cwd))
+        .sort((a, b) => path.resolve(b).length - path.resolve(a).length);
+    return matching[0] ?? null;
+}
 function resolveInstallRoot(data, cwd, options) {
     if (options.installRoot !== undefined)
         return options.installRoot;
     if (isAntigravityPayload(data)) {
-        if (Array.isArray(data.workspacePaths)) {
-            const matching = data.workspacePaths
-                .filter((entry) => typeof entry === 'string' && entry !== '' && containsPath(entry, cwd))
-                .sort((a, b) => path.resolve(b).length - path.resolve(a).length);
-            if (matching.length > 0)
-                return matching[0];
-        }
+        const matched = pickWorkspaceRoot(data.workspacePaths, cwd);
+        if (matched !== null)
+            return matched;
+        if (typeof data.cwd === 'string' && data.cwd !== '')
+            return data.cwd;
+    }
+    if (Array.isArray(data.workspace_roots)) {
+        const matched = pickWorkspaceRoot(data.workspace_roots, cwd);
+        if (matched !== null)
+            return matched;
         if (typeof data.cwd === 'string' && data.cwd !== '')
             return data.cwd;
     }
@@ -118,6 +133,40 @@ export function runAntigravityEntryPoint() {
     }
     catch (err) {
         process.stdout.write(`${JSON.stringify({ decision: 'deny', reason: failureMessage('git-guard', err, 'deny') })}\n`);
+    }
+}
+/** Runs git-guard for a Cursor (Grok Build) beforeShellExecution hook, always emitting JSON on stdout with exit 0. */
+export function runCursorEntryPoint() {
+    try {
+        const raw = readStdinRaw();
+        if (raw === '') {
+            throw new Error('empty hook input on stdin');
+        }
+        const parsed = JSON.parse(raw);
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+            throw new Error('hook input on stdin must be a JSON object');
+        }
+        const payload = parsed;
+        let notice;
+        const message = guardGit(payload, {
+            onNotice: (text) => {
+                notice = text;
+            },
+        });
+        if (message !== null) {
+            const reason = message.trimEnd();
+            process.stdout.write(`${JSON.stringify({ permission: 'deny', user_message: reason, agent_message: reason })}\n`);
+            return;
+        }
+        if (notice !== undefined) {
+            process.stdout.write(`${JSON.stringify({ permission: 'allow', agent_message: notice })}\n`);
+            return;
+        }
+        process.stdout.write(`${JSON.stringify({ permission: 'allow' })}\n`);
+    }
+    catch (err) {
+        const reason = failureMessage('git-guard', err, 'deny');
+        process.stdout.write(`${JSON.stringify({ permission: 'deny', user_message: reason, agent_message: reason })}\n`);
     }
 }
 if (isEntryPoint(import.meta.url)) {

@@ -4,7 +4,7 @@
 
 ngentiq is a plugin for Claude Code and Antigravity. It adds skills that plan, build, review and commit work in a project. A skill is a command you run in a session, such as `/ngentiq:nq-work` in Claude Code or by skill name in Antigravity. The plugin also adds one hook, the git guard, which blocks git commands that destroy local work and pushes to protected branches.
 
-This repository is a plugin marketplace with one plugin, `ngentiq`. It is open source under the Apache License 2.0. This version, 0.1.0-rc.4, is a release candidate of 0.1.0. Expect rough edges, and see "Known defects" below.
+This repository is a plugin marketplace with one plugin, `ngentiq`. It is open source under the Apache License 2.0. This version, 0.1.0-rc.6, is a release candidate of 0.1.0. Expect rough edges, and see "Known defects" below.
 
 ## What it needs
 
@@ -68,24 +68,36 @@ One more choice in step 3 installs the plugin for all collaborators on the repos
 
 ### Install for Antigravity
 
-The repository ships Antigravity manifests and hooks alongside the Claude Code files: `plugin.json`, `hooks.json`, `hooks/antigravity-git-guard.mjs`, `rules/AGENTS.md` and `skills/`.
+Clone this repository once, then run the installer from your project folder (or add `--global` for your whole account):
 
-1. Clone this repository into `.agents/plugins/ngentiq/` in your workspace or `~/.gemini/config/plugins/ngentiq/` for the whole account. Alternatively, keep the clone in another folder and register its parent folder in `.agents/plugins.json` or `~/.gemini/config/plugins.json`:
+```bash
+git clone https://github.com/Ngentiq/ngentiq-harness-plugin.git
+node ngentiq-harness-plugin/install.mjs antigravity
+```
 
-   ```json
-   {
-     "entries": [
-       {
-         "path": "<parent folder containing ngentiq>",
-         "include_only": ["ngentiq"]
-       }
-     ]
-   }
-   ```
+Then run `nq-setup` once in the workspace to write `.ngentiq/config.yml`, and `nq-status` to verify the configuration.
 
-2. Run `nq-setup` once in the workspace to write `.ngentiq/config.yml`, then run `nq-status` to verify the configuration.
+### Install for Codex
 
-`rules/AGENTS.md` holds the mapping table that the model reads when a skill names a Claude Code tool, path variable or model.
+Clone this repository once, then run the installer from your project folder (or add `--global`):
+
+```bash
+git clone https://github.com/Ngentiq/ngentiq-harness-plugin.git
+node ngentiq-harness-plugin/install.mjs codex
+```
+
+In Codex, mark the workspace trusted in your Codex config and approve the git guard hook with `/hooks`.
+
+### Install for Grok Build (Cursor)
+
+Clone this repository once, then run the installer from your project folder (or add `--global`):
+
+```bash
+git clone https://github.com/Ngentiq/ngentiq-harness-plugin.git
+node ngentiq-harness-plugin/install.mjs grok
+```
+
+This links all `nq-*` skills into `.cursor/skills/`, registers the fail-closed `beforeShellExecution` git guard in `.cursor/hooks.json`, and writes the runtime rule in `.cursor/rules/ngentiq.mdc`.
 
 ## Update
 
