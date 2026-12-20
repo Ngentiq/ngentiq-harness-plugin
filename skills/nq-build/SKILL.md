@@ -10,7 +10,7 @@ allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**) Bash(node "${CLAUDE_PLUGIN_ROOT}/
 
 # nq-build
 
-This skill takes a feature description or the number of an existing product requirements document (PRD). It runs the skill of each stage in order with the Skill tool, up to the pull request text that `nq-generate-pr` writes and the pull request that `nq-open-pr` opens from it. The PRD review and the pull request text each run in an agent. The skill writes no file itself and keeps no state file. It pushes nothing and opens no pull request itself. `nq-open-pr` does both in the last stage, after the user says yes to its question.
+This skill takes a feature description or the number of an existing product requirements document (PRD). It runs the skill of each stage in order with the Skill tool, up to the pull request text that `nq-generate-pr` writes and the pull request that `nq-open-pr` opens from it. The PRD review and the pull request text each run in an agent. The skill writes no file itself and keeps no state file. It pushes nothing and opens no pull request itself. `nq-open-pr` does both in the last stage, on the user's yes.
 
 **Arguments**: $ARGUMENTS
 
@@ -156,7 +156,7 @@ Done when `nq-generate-pr` has passed, or the run has stopped.
 
 ### Step 8: Open the pull request
 
-This step is stage 8. Invoke `ngentiq:nq-open-pr` in this session, with no argument other than the `--repo {repo}` of a run with a target repository. The skill asks the user one question before it pushes, so it never runs in an agent. Take the first row below that matches its verdict line.
+This step is stage 8. Invoke `ngentiq:nq-open-pr` in this session, with no argument other than the `--repo {repo}` of a run with a target repository. The skill pushes only on the user's yes, which it reads from the user's messages or gets with one question, so it never runs in an agent. Take the first row below that matches its verdict line.
 
 | Verdict line of `nq-open-pr` | Result of stage 8 |
 |------------------------------|-------------------|
@@ -207,4 +207,4 @@ Verdict: {PASS|FAIL|ERROR}
 - **Verdict skills run in agents.** `nq-review-prd` and `nq-generate-pr` each run in a general-purpose agent, and Claude reads only the agent's last line and its results file. Run by hand, each runs in the person's session. Every skill that asks the user a question runs in this session.
 - **Disk decides.** The skill keeps no state file. A stage whose product exists on disk is skipped, so a rerun resumes the run. Stages 7 and 8 always run. The person may act outside the session between stages, so Claude reads a stage's product from disk in the turn it speaks of it. A fact recalled from earlier in the run is not a reading.
 - **First failure stops.** No stage runs after a stage that does not pass.
-- **A push only through stage 8.** The skill itself pushes nothing and opens no pull request. Stage 8 invokes `nq-open-pr`, which asks the user before it pushes and sends the text of stage 7 unchanged. The skill never merges a pull request.
+- **A push only through stage 8.** The skill itself pushes nothing and opens no pull request. Stage 8 invokes `nq-open-pr`, which pushes only on the user's yes and sends the text of stage 7 unchanged. The skill never merges a pull request.

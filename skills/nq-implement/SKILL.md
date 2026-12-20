@@ -30,7 +30,7 @@ A run across repositories has no single `{repo}`. In such a run `{repository}` i
 
 ## Prerequisites
 
-1. `$ARGUMENTS` holds a source once `--plan-only` and each `--repo <folder>` are taken out. A `--prd` is followed by digits only. Otherwise stop and print the block below. Print `Verdict: ERROR (no source)` after the `ERROR:` text.
+1. The arguments hold a source once `--plan-only` and each `--repo <folder>` are taken out. A `--prd` is followed by digits only. Otherwise stop and print the block below. Print `Verdict: ERROR (no source)` after the `ERROR:` text.
 
 ```
 ERROR: No source given.
@@ -52,10 +52,10 @@ Examples:
 
 ### Step 1: Classify the source
 
-Take `--plan-only` and each `--repo <folder>` out of `$ARGUMENTS` and note them. Take the first row of the table that matches the rest.
+Take `--plan-only` and each `--repo <folder>` out of the arguments and note them. Take the first row of the table that matches the rest.
 
-| Rest of `$ARGUMENTS` | `source_kind` |
-|----------------------|---------------|
+| Rest of the arguments | `source_kind` |
+|-----------------------|---------------|
 | Digits only, or `--prd` with digits | `prd` |
 | A `docs/prd/{NNN}-{slug}/` path, with or without the ending slash | `prd` |
 | A `docs/prd/{NNN}-{slug}/{slug}.md` path | `prd` |
@@ -74,7 +74,7 @@ Set the hand-off keys as the Hand-off file section of `units.md` defines them.
 |---------------|----------|-------|---------|
 | `prd` | `{PRD file}` | `{NNN}` | `Build the PRD {PRD file}.` |
 | `feature-plan` | The `plan.md` path | empty | `Build the feature plan {path}.` |
-| `ask` | `ask` | empty | The rest of `$ARGUMENTS`, word for word |
+| `ask` | `ask` | empty | The rest of the arguments, word for word |
 
 For every source, `repository` is the full path of `{repo}`.
 
@@ -107,7 +107,7 @@ Done when `{folder}` is set and any replacement is approved, the run is a run ac
 
 Read the source yourself, with no agent. For a PRD, read `{PRD file}` in full. For a feature plan, read the `plan.md` in full. For an ask, read the ask. Read each `done` unit file of `{folder}` too.
 
-Then find the code that the source touches. List folders, search the file text and read the files that each requirement or build step changes. Read each file that a unit will modify or delete.
+Then find the code that the source touches. List folders, search the file text and read the files that each requirement or build step changes. Read each file that a unit will modify or delete. Search for each name that the work changes or removes, and note each test, each generated file and each file list that the change breaks. The Planning rules of `units.md` put those files into a fence.
 
 In a run across repositories, do this in each repository, and name each file by its full path.
 

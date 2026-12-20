@@ -2,11 +2,21 @@
 
 # Third-party notices
 
-This repository holds one text and two libraries written by other authors. Each stays under its own license.
+This repository holds two texts and two libraries written by other authors, and three skills written from another author's files. Each stays under its own license.
 
 ## Apache License 2.0
 
-The Apache Software Foundation wrote this license, version 2.0 of January 2004, and publishes it at https://www.apache.org/licenses/LICENSE-2.0. The text is in `LICENSE`, unchanged. It is the license of every file in this repository, apart from the two libraries below.
+The Apache Software Foundation wrote this license, version 2.0 of January 2004, and publishes it at https://www.apache.org/licenses/LICENSE-2.0. The text is in `LICENSE`, unchanged. It is the license of every file in this repository, apart from the license text and the two libraries below.
+
+## Skills written from mattpocock/skills
+
+Source: https://github.com/mattpocock/skills. Commit: `6634aff3416b6cd9cc6ac825ab68349096ff35eb`. Author: Matt Pocock. License: MIT. The full text is in `skills/LICENSE-mattpocock-skills`, unchanged.
+
+These skills were written from files of that commit, with changes:
+
+- `skills/nq-brief/`, from `skills/engineering/triage/AGENT-BRIEF.md` and `skills/productivity/handoff/SKILL.md`.
+- `skills/nq-hand-over/`, from `skills/productivity/handoff/SKILL.md`.
+- `skills/nq-agent-writing/`, from `skills/productivity/writing-for-agents/SKILL.md` and `skills/productivity/writing-for-agents/SKILL-MECHANICS.md`.
 
 ## Libraries
 

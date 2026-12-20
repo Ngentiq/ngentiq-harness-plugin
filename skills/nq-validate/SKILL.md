@@ -24,7 +24,7 @@ This skill gives the user's ask and the repository to one agent, the validator. 
 
 ## Prerequisites
 
-1. `$ARGUMENTS` starts with an ask. Text in double quotes holds at least one character other than a space. A path names a file that the Read tool can open. The same holds for the path after any `--follow-up`. When the ask fails either check, stop and print the block below. Print `Verdict: ERROR (no ask)` after the `ERROR:` text.
+1. The arguments start with an ask. Text in double quotes holds at least one character other than a space. A path names a file that the Read tool can open. The same holds for the path after any `--follow-up`. When the ask fails either check, stop and print the block below. Print `Verdict: ERROR (no ask)` after the `ERROR:` text.
 
 ```
 ERROR: No ask specified, or the ask file cannot be read.
@@ -39,7 +39,7 @@ Examples:
   /nq-validate docs/billing-export.md main --repo services/billing
 ```
 
-2. After the ask, `$ARGUMENTS` holds at most one base ref, at most one `--follow-up <ask-file>`, at most one `--exclude <folder>` and at most one `--repo <folder>`, and nothing else. A token that starts with `--` and is not `--follow-up`, `--exclude` or `--repo` fails this check. A `--follow-up` with no file after it, or an `--exclude` or a `--repo` with no folder after it, also fails. On a failed check, stop and print `ERROR: Unexpected argument {token}.` with the `Usage:` and `Examples:` lines of Prerequisite 1. Print `Verdict: ERROR (unexpected argument)` after the `ERROR:` text.
+2. After the ask, the arguments hold at most one base ref, at most one `--follow-up <ask-file>`, at most one `--exclude <folder>` and at most one `--repo <folder>`, and nothing else. A token that starts with `--` and is not `--follow-up`, `--exclude` or `--repo` fails this check. A `--follow-up` with no file after it, or an `--exclude` or a `--repo` with no folder after it, also fails. On a failed check, stop and print `ERROR: Unexpected argument {token}.` with the `Usage:` and `Examples:` lines of Prerequisite 1. Print `Verdict: ERROR (unexpected argument)` after the `ERROR:` text.
 3. The project is a git repository, so `git rev-parse --show-toplevel` succeeds. With `--repo <folder>`, the command is `git -C <folder> rev-parse --show-toplevel`, and the path it prints is `{repo}`. Otherwise stop and print `ERROR: The project is not a git repository.` With `--repo`, print `ERROR: The folder <folder> is not a git repository.` in its place. Print `Verdict: ERROR (no git repository)` after the `ERROR:` text.
 4. The base ref names a commit, so `git rev-parse --verify {base-ref}` succeeds. Otherwise stop and print `ERROR: Base ref {base-ref} does not name a commit.` with the `Usage:` and `Examples:` lines of Prerequisite 1. Print `Verdict: ERROR (unknown base ref)` after the `ERROR:` text.
 5. The excluded folder, when `--exclude` names one, passes every check below. When a check fails, stop and print the block after the checks. Print `Verdict: ERROR (excluded folder rejected)` after the `ERROR:` text.
@@ -65,7 +65,7 @@ Examples:
 
 ### Step 1: Set the inputs
 
-Take the ask, the base ref, any follow-up file and the excluded folder from `$ARGUMENTS`. The ask is the user's own words. An argument may restate an ask that the user gave earlier in the conversation. In that case, pass the user's earlier words, never the restatement.
+Take the ask, the base ref, any follow-up file and the excluded folder from the arguments. The ask is the user's own words. An argument may restate an ask that the user gave earlier in the conversation. In that case, pass the user's earlier words, never the restatement.
 
 The change is the output of `git diff --merge-base {base-ref}`. That output covers every commit since HEAD left the base ref, and every staged or unstaged edit to a tracked file. An untracked file is not part of the change. Name each untracked file outside `tmp/` that `git status --short` lists. Tell the user that those files are not graded.
 

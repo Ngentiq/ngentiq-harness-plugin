@@ -4,6 +4,20 @@
 
 Each version of the plugin `ngentiq` has one section.
 
+## 0.1.0-rc.7
+
+- Three new skills, written from files of `mattpocock/skills` under the MIT License. `THIRD-PARTY-NOTICES.md` names them, and the license text is in `skills/LICENSE-mattpocock-skills`.
+  - `nq-brief` writes the brief that starts a thread, an agent or a delegate, or that an issue carries for an agent. A brief names one place for the work, carries four cleanup criteria and a rules block, and says where the final report goes.
+  - `nq-hand-over` writes a hand-over file under `tmp/hand-over/`, so that a fresh session continues unfinished work.
+  - `nq-agent-writing` applies the rules for a document that an agent reads.
+- `nq-open-pr` asks no question when the user already ordered the push of the branch and its pull request in the conversation, and the run matches that order.
+- `nq-work` runs each check that the user ordered for the run, such as a review by a second model, before the checkpoint question, and its report has an Ordered checks table.
+- `nq-orchestrate` runs the project's commands once for a batch of merges.
+- A new program, `dist/cli/run-command.js`, runs one configured command, writes its output to a log file under `tmp/nq-commands/`, and prints the last 40 lines for a failed command only.
+- A check command in `.ngentiq/config.yml` takes a new key, `paths`. A run skips the command when no changed file lies under them.
+- A unit agent that needs a path outside its fence reports NEED-INPUT with each path, and `nq-orchestrate` adds the paths and lets the same agent finish when no other running unit holds them.
+- The Planning rules have a new rule on what a fence holds.
+
 ## 0.1.0-rc.6
 
 - Added `install.mjs` at the repository root for one-command installation into Antigravity, Codex, and Grok Build (Cursor).
