@@ -19,13 +19,13 @@ This skill takes the units of a plan folder, or one described unit, and runs eac
 | `--plan <folder>` | Runs the `pending` units of the plan folder `plans/P-{NNN}-{slug}/`. |
 | `T-NNN ...` | After `--plan <folder>`, runs only the named units. |
 | `<requirement>; fence <paths>` | Runs one unit with no unit file. The text before the last `; fence ` is the requirement. The paths after it, separated by spaces or commas, are the fence. |
-| `--repo <folder>` | The target repository of the run, as the Target repository section of `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/units.md` defines it. The default is the install root. The skill takes `--repo <folder>` out of `$ARGUMENTS` before it reads the other arguments. |
+| `--repo <folder>` | The target repository of the run, as the Target repository section of `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/units.md` defines it. The default is the install root. The skill takes `--repo <folder>` out of the arguments before it reads the other arguments. |
 
-`{folder}` is the folder after `--plan`. `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/units.md` defines the unit, the target repository `{repo}`, the plan folder with its setting `plans.commit`, the fence, the fix slice, the unit file, the states, the agent brief, the run folder and the limits. The work branch is the branch checked out in the main checkout of `{repo}`. The steps write each git command as `git -C {repo} ...`. When `{repo}` is the install root, `git -C {repo}` may be left out.
+`{folder}` is the folder after `--plan`. `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/units.md` defines the unit, the target repository `{repo}`, the plan folder with its setting `plans.commit`, the fence, the fix slice, the unit file, the states, the agent brief, the project commands, the run folder and the limits. The work branch is the branch checked out in the main checkout of `{repo}`. The steps write each git command as `git -C {repo} ...`. When `{repo}` is the install root, `git -C {repo}` may be left out.
 
 ## Prerequisites
 
-1. `$ARGUMENTS` starts with `--plan` and a folder, or holds a requirement and `; fence ` with at least one path. Otherwise stop and print the block below. Print `Verdict: ERROR (no argument)` after the `ERROR:` text for an empty argument or a `--plan` with no folder. Print `Verdict: ERROR (no fence)` after it for a requirement with no `; fence ` part or no path.
+1. The arguments start with `--plan` and a folder, or hold a requirement and `; fence ` with at least one path. Otherwise stop and print the block below. Print `Verdict: ERROR (no argument)` after the `ERROR:` text for an empty argument or a `--plan` with no folder. Print `Verdict: ERROR (no fence)` after it for a requirement with no `; fence ` part or no path.
 
 ```
 ERROR: No units given, or the described unit has no fence.
@@ -55,7 +55,7 @@ With `--plan`, read every unit file in `{folder}`. When `{folder}` holds `handof
 | `true` | The unit file's path | The paths of its Scope table and its unit file, as the Unit file section of `units.md` sets out | Its Description and its Acceptance criteria |
 | Anything else | `none`, because no agent changes a unit file | The paths of its Scope table | Its Description, its Acceptance criteria and its Notes |
 
-For a described unit, `{unit}` is `ask` and `{unit file}` is `none`. `{title}` is a name of two to five words that Claude writes for the requirement, such as `billing csv export`. The requirement and the fence come from `$ARGUMENTS`.
+For a described unit, `{unit}` is `ask` and `{unit file}` is `none`. `{title}` is a name of two to five words that Claude writes for the requirement, such as `billing csv export`. The requirement and the fence come from the arguments.
 
 Read `.ngentiq/config.yml`, which also gives `plans.commit` for the table above. A missing file or key leaves `project.test_command` empty, `verification.check_commands` empty and `plans.commit` at `false`. Read `{verification_max}`, the limit of fix slices per unit, from `sdlc_pipeline.cycle_limits.verification_max` by the Limits section of `units.md`.
 
@@ -106,14 +106,26 @@ Take the first row that matches.
 
 | Report | Action |
 |--------|--------|
-| No report, or `git -C {repo} rev-list {base}..{branch}` prints nothing | Set the unit to `failed` by Step 8, with the note `no commit`. |
+| No report | Set the unit to `failed` by Step 8, with the note `no report`. |
 | FAILED or BLOCKED | Set the unit to `failed` by Step 8, with the report's reason as the note. |
-| NEED-INPUT | Set the unit to `failed` by Step 8, with the report's question as the note. Do not answer the question. |
+| NEED-INPUT that asks only for paths outside the fence, and names each one | Widen the fence, as the paragraphs below this table set out. |
+| Any other NEED-INPUT | Set the unit to `failed` by Step 8, with the report's question as the note. Do not answer the question. |
+| COMPLETE, and `git -C {repo} rev-list {base}..{branch}` prints nothing | Set the unit to `failed` by Step 8, with the note `no commit`. |
 | COMPLETE | Go to Step 5. |
 
 A unit that this table sends to Step 8 may hold a merge commit from an earlier agent. Undo every merge of the unit first, as Step 7 sets out.
 
-Done when the unit is set to go to Step 5, or every merge of the unit is undone and the unit is set to go to Step 8, or the run has stopped.
+An agent whose change needs a path outside its fence, such as a test that the change breaks, changes no such path and reports NEED-INPUT with each path. The paths that the report asks for are those it says must change. A path that it names and says needs no change is not asked for. Widen the fence only when every check below holds. Otherwise set the unit to `failed` by Step 8, with the paths and the check that failed as the note.
+
+- Each path lies inside `{repo}` and is no unit file and no `handoff.md`.
+- No other unit of the run that is `pending` or still in Steps 3 to 7 holds the path in its fence.
+- Fewer than `{verification_max}` fix slices have run for the unit. A widened fence counts as one fix slice of the unit.
+
+Then add the paths to the unit's fence. For a planned unit, also add each path to the Scope table of its unit file with Edit. With `plans.commit` set to `true`, commit that file with `git -C {repo} add {unit file}` and `git -C {repo} commit -m 'chore: widen the fence of {unit}'`. The unit's result row gets the note `fence widened: {paths}`.
+
+Then let the same agent finish. Send it one message with the `SendMessage` tool, addressed to its name `{unit}-{n}`. The message holds the widened fence in full and the line `Finish the unit in the same worktree, and end with your report.` The agent keeps its worktree, its branch and its `{base}`. In Claude Code the tool may be listed without its parameters. Load it then, before the call. When the session has no such tool, or the message does not reach the agent, start one new agent as a fix slice by Step 7, with the widened fence. Its `Failure:` line holds the earlier agent's report word for word. Go to this step again when the agent reports.
+
+Done when the unit is set to go to Step 5, or an agent is finishing the unit with a widened fence, or every merge of the unit is undone and the unit is set to go to Step 8, or the run has stopped.
 
 ### Step 5: Check the fence
 
@@ -129,24 +141,28 @@ Done when the fence check has passed or its failure is recorded for Step 7.
 
 Merge one unit at a time. Run `git -C {repo} merge --no-ff -m 'merge: {unit} {title}' {branch}`, with each `'` left out of `{title}`. When the merge exits non-zero, run `git -C {repo} rev-parse -q --verify MERGE_HEAD`. When that command succeeds, run `git -C {repo} merge --abort`. Then go to Step 7, with the merge output, such as the conflicted paths, as the failure. After a merge, `{merge commit}` is the full output of `git -C {repo} rev-parse HEAD`.
 
-Then run each command once from the project root, with one Bash call each, exactly as configured. In a run with a target repository, that call is `cd {repo} && {command}`, with `{repo}` written as a full path. Run `project.test_command` first. Then run each `verification.check_commands` entry. Record each command's exit code. An empty test command is recorded as not configured. Claude Code asks the user unless the project already allows them. A denied command is recorded as not run, and it is no failure.
+The commands run once for a batch of merges, and not once for each merge. `{batch base}` is the full output of `git -C {repo} rev-parse HEAD` just before the first merge of the batch. Units that Step 3 spawned in the same turn belong to one batch. So before the first merge of a batch, wait until every agent that was spawned in the same turn as this unit's agent has reported, whatever its report says. Merge nothing while one of them still runs. Take each report through Step 4 and Step 5 as it arrives. A unit that waits on a widened fence or on a fix slice of its own does not hold the batch up, and joins a later one. After each merge, look for every other agent of the run that has reported and whose unit waits for its merge. Take each such unit through Step 4 and Step 5, and merge each one that passes Step 5 in the same way. A unit whose merge fails leaves the batch and goes to Step 7 on its own. The batch is every unit merged since the commands last ran. Two units that wait for a merge at the same time ran side by side, so by the Planning rules of `units.md` their fences share no path. With no other unit waiting, the batch is the one unit.
+
+Then run the commands by the Project commands section of `units.md`, with `{batch base}` as `{since}`. Run `project.test_command` first. Then run each `verification.check_commands` entry. Record each command's exit code, or `skipped`, `not run` or `not configured`, as that section sets out.
 
 Take the first row that matches.
 
 | Result | Action |
 |--------|--------|
-| A command exited non-zero | Go to Step 7, with that command and the last 40 lines of its output, word for word, as the failure. |
-| Every command exited 0, was not run or is not configured | The unit is `done`. Go to Step 8. |
+| A command exited non-zero | Go to Step 7, with that command and the lines of its output that the Project commands section names, word for word, as the failure. With several units in the batch, the failure belongs to the batch. |
+| Every command exited 0, was skipped, was not run or is not configured | Every unit of the batch is `done`. Go to Step 8 for each. |
 
-Done when the unit is `done`, or its failure is recorded for Step 7.
+Done when every unit of the batch is `done`, or the failure is recorded for Step 7.
 
 ### Step 7: Run a fix slice
 
 Count the fix slices of the unit. While fewer than `{verification_max}` have run, run one fix slice. Run `git -C {repo} rev-parse HEAD` and take its output as the new `{base}`. Make one worktree and spawn one agent as Step 3 sets out, from the current work branch tip. The fix agent's kind of work is execution too. Its prompt is the unit's filled Agent brief with its `Failure:` line. That line's `{failure}` is the failure that Step 5 or Step 6 recorded, word for word. When the failure comes from Step 5 or from a failed merge, the `Failure:` line also names the earlier agent's branch `{branch}` and its commit, which the fix agent reads with `git -C {worktree path} show`. Go to Step 4 when the fix agent reports.
 
-When `{verification_max}` fix slices have run, a failed check ends the unit. Undo every merge of the unit, then set the unit to `failed` by Step 8, with the last failure as the note.
+A failure of the commands after a batch of several units belongs to the whole batch, because no command says which merge caused it. One fix slice then serves the batch. It counts as a fix slice of each unit of the batch. Its agent gets the filled Agent brief of the unit that was merged last, with every fence path of every unit of the batch as its fence. Its `Failure:` line also names the merge commit of each other unit of the batch. Step 5 checks its commit against that joined fence, and Step 6 merges it and runs the commands for the same batch.
 
-To undo every merge of the unit, run `git -C {repo} revert -m 1 --no-edit {merge commit}` for each merge commit of the unit, newest first. A unit with no merge commit has nothing to undo. On a revert conflict, run `git -C {repo} revert --abort`, then stop and print `ERROR: Reverting {merge commit} conflicted.` and `Verdict: ERROR (revert conflict)`. After one or more reverts, run the commands again as the second paragraph of Step 6 sets out, and record their exit codes as their last run. Their result sends the unit to no further fix slice.
+When `{verification_max}` fix slices have run, a failed check ends the unit. Undo every merge of the unit, then set the unit to `failed` by Step 8, with the last failure as the note. For a batch of several units, that holds when any unit of the batch has `{verification_max}` fix slices behind it. Undo every merge of the batch then, and set each unit of the batch to `failed`.
+
+To undo every merge of the unit, run `git -C {repo} revert -m 1 --no-edit {merge commit}` for each merge commit of the unit, newest first. A unit with no merge commit has nothing to undo. On a revert conflict, run `git -C {repo} revert --abort`, then stop and print `ERROR: Reverting {merge commit} conflicted.` and `Verdict: ERROR (revert conflict)`. After one or more reverts, run the commands again as the third paragraph of Step 6 sets out, with the commit before the first reverted merge as `{since}`, and record their results as their last run. Their result sends the unit to no further fix slice.
 
 Done when a fix agent is running, or every merge of the unit is reverted with the commands run again after any revert and the unit is set to `failed`, or the run has stopped.
 
@@ -166,7 +182,7 @@ Done when the unit's state is in its unit file or in its result row, and each of
 
 ### Step 9: Print the result
 
-Print one table row per unit of the run, in unit order. Then print one row per command, with the exit code of its last run, or `not run` or `not configured`.
+Print one table row per unit of the run, in unit order. Then print one row per command, with the exit code of its last run, or `skipped`, `not run` or `not configured`.
 
 ```
 | Unit | State | Merge commit | Note |
@@ -175,7 +191,7 @@ Print one table row per unit of the run, in unit order. Then print one row per c
 
 | Command | Exit code |
 |---------|-----------|
-| {command} | {exit code, not run or not configured} |
+| {command} | {exit code, skipped, not run or not configured} |
 ```
 
 A reverted unit shows `none` as its merge commit. Print the verdict line last.
@@ -192,15 +208,16 @@ Verdict: {PASS|FAIL|ERROR}
 
 | Verdict | Meaning |
 |---------|---------|
-| `PASS` | Every unit of the run is `done`. The last run of every command exited 0 or was not run, or the command is not configured. |
+| `PASS` | Every unit of the run is `done`. The last run of every command exited 0, was skipped or was not run, or the command is not configured. |
 | `FAIL` | The run finished, and a `PASS` condition does not hold. The parentheses name each unit that is not `done` with its state, such as `FAIL (T-003 failed, T-004 skipped)`. They also name each command with a non-zero exit on its last run. |
 | `ERROR` | The run stopped. The reason goes in parentheses: `no argument`, `no fence`, `no git repository`, `bad plan folder`, `unknown unit`, `wrong repository`, `detached HEAD`, `protected branch`, `uncommitted fence changes` or `revert conflict`. A failed prerequisite prints this line after its `ERROR:` text. |
 
 ## Constraints
 
-- **Claude writes no part of the change.** Agents write the change in their own worktrees. Claude's own commits are merges and reverts. With `plans.commit` set to `true`, they are also the `failed` and `skipped` states.
+- **Claude writes no part of the change.** Agents write the change in their own worktrees. Claude's own commits are merges and reverts. With `plans.commit` set to `true`, they are also the `failed` and `skipped` states and a widened fence in a unit file.
 - **No push and no rewrite.** Never push, tag, rebase or force anything.
-- **One merge at a time.** Merge one unit, run the commands, and only then merge the next unit.
+- **One merge at a time.** Merge one unit, and only then the next. The commands run once after the last merge of a batch, and no unit of a later batch is merged before they have run.
+- **A fence widens only for paths.** Claude widens a fence only by Step 4, for paths that the unit's agent named. It answers no other question of an agent.
 - **Exit codes decide.** A command's exit code from this run outranks every agent's report.
 - **General-purpose agents.** Every agent the run spawns is a general-purpose agent in its own worktree, which Claude makes with `git worktree add` before the spawn.
 - **One command per shell call.** Claude follows the paragraph that replaces `{shell rule}` in the Agent brief section of `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/units.md`. Read it there. A command taken from `.ngentiq/config.yml` runs as configured. When `shell.one_command_rule` in `.ngentiq/config.yml` is `false`, this rule is off. Claude then does not apply that paragraph and leaves the `{shell rule}` paragraph out of each Agent brief.

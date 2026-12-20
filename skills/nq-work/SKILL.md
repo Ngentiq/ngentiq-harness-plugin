@@ -20,13 +20,13 @@ This skill takes an ask or a plan folder and runs it to a checked result on a wo
 | `--plan <folder>` | Runs the plan folder `plans/P-{NNN}-{slug}/`. Text after the folder is a follow-up ask. |
 | `<PRD number \| PRD folder \| plan.md path>` | Hands the source to `nq-implement`. A PRD number is digits only, such as `17`. A PRD folder is `docs/prd/{NNN}-{slug}/`, and a PRD file path `docs/prd/{NNN}-{slug}/{slug}.md` selects the same PRD. A `plan.md` path names a feature plan. |
 | `--prd NNN` | The same as a PRD number. |
-| `--repo <folder>` | The target repository of the run, as the Target repository section of `${CLAUDE_SKILL_DIR}/units.md` defines it. The default is the install root. The skill takes `--repo <folder>` out of `$ARGUMENTS` before it reads the other arguments. Two or more `--repo` without `--plan` make a run across repositories, which Step 1 hands to `nq-implement`. A plan folder is for one repository, so with `--plan` only the first `--repo` counts, and the run says so. |
+| `--repo <folder>` | The target repository of the run, as the Target repository section of `${CLAUDE_SKILL_DIR}/units.md` defines it. The default is the install root. The skill takes `--repo <folder>` out of the arguments before it reads the other arguments. Two or more `--repo` without `--plan` make a run across repositories, which Step 1 hands to `nq-implement`. A plan folder is for one repository, so with `--plan` only the first `--repo` counts, and the run says so. |
 
-`${CLAUDE_SKILL_DIR}/units.md` defines the unit, the target repository `{repo}`, the plan folder with its setting `plans.commit`, the unit file, the states, the hand-off file, the planning rules, the agent brief, the run folder and the limits. `${CLAUDE_SKILL_DIR}/models.md` gives the model and the effort of each kind of work that a step names next to an agent. In a run with a target repository, every skill that this skill invokes gets `--repo {repo}` as its last argument. Read the Protected branch section of `${CLAUDE_SKILL_DIR}/units.md` before Step 4. It defines a protected branch.
+`${CLAUDE_SKILL_DIR}/units.md` defines the unit, the target repository `{repo}`, the plan folder with its setting `plans.commit`, the unit file, the states, the hand-off file, the planning rules, the agent brief, the project commands, the run folder and the limits. `${CLAUDE_SKILL_DIR}/models.md` gives the model and the effort of each kind of work that a step names next to an agent. In a run with a target repository, every skill that this skill invokes gets `--repo {repo}` as its last argument. Read the Protected branch section of `${CLAUDE_SKILL_DIR}/units.md` before Step 4. It defines a protected branch.
 
 ## Prerequisites
 
-1. `$ARGUMENTS` holds an ask, `--plan` with a folder, or a source for `nq-implement`. Otherwise stop and print the block below. Print `Verdict: ERROR (no ask)` after the `ERROR:` text.
+1. The arguments hold an ask, `--plan` with a folder, or a source for `nq-implement`. Otherwise stop and print the block below. Print `Verdict: ERROR (no ask)` after the `ERROR:` text.
 
 ```
 ERROR: No ask given.
@@ -60,12 +60,12 @@ Examples:
 
 ### Step 1: Pick the mode
 
-Take the first row of the table that matches `$ARGUMENTS`, with any `--repo <folder>` taken out.
+Take the first row of the table that matches the arguments, with any `--repo <folder>` taken out.
 
-| `$ARGUMENTS` | Mode | Action |
-|--------------|------|--------|
-| Starts with `--plan` | planned | Go to Step 3. |
-| Any other text, when `$ARGUMENTS` held two or more `--repo <folder>` | routed | Invoke `ngentiq:nq-implement` with the Skill tool, with that text as given and then each `--repo <folder>`. `nq-implement` settles the contract between the repositories and runs one plan folder per repository. The run ends when that call returns. |
+| The arguments | Mode | Action |
+|---------------|------|--------|
+| Start with `--plan` | planned | Go to Step 3. |
+| Any other text, when the arguments held two or more `--repo <folder>` | routed | Invoke `ngentiq:nq-implement` with the Skill tool, with that text as given and then each `--repo <folder>`. `nq-implement` settles the contract between the repositories and runs one plan folder per repository. The run ends when that call returns. |
 | Digits only, `--prd` with digits, a `docs/prd/{NNN}-{slug}/` path with or without the ending slash, a `docs/prd/{NNN}-{slug}/{slug}.md` path, or a path that ends in `plan.md` | routed | Invoke `ngentiq:nq-implement` with the Skill tool and those arguments as given. The run ends when that call returns. |
 | Anything else | ask | Go to Step 2. |
 
@@ -144,6 +144,8 @@ Done when `nq-orchestrate` has returned or the call is skipped, and the next ste
 | `source_kind` is `feature-plan` | `{run folder}/ask.md`. Write to it with Write the `# Feature plan` title, the `## Overview` section and the `## Requirements` section of the `plan.md` that `source` names, followed by every `# Ask` section of `handoff.md`. |
 | Any other run | `{run folder}/ask.md`. Write to it with Write the user's ask, its clarifications and each Step 9 `Change` answer, or every `# Ask` section of `handoff.md`. |
 
+An ask may hold a sentence that orders how the run goes and asks for nothing in the change, such as an ordered check, the number of units or a push. Leave each such sentence out of `{run folder}/ask.md`, because the validator can grade no file against it. The sentence stays in `handoff.md`.
+
 The base ref is `{base-id}`. With a follow-up file, add `--follow-up {run folder}/ask.md`. In planned mode with `plans.commit` set to `true`, add `--exclude {folder}`. Without that setting git does not track the plan folder, and `nq-validate` rejects an excluded folder that git does not track. The arguments are the ask file path, `{base-id}`, any `--follow-up` and any `--exclude {folder}`, in that order. In a run with a target repository, `--repo {repo}` follows them, and the ask file and the follow-up file are given by their full paths. A validation with `Verdict: ERROR` stops the run with the reason `validation error`, and the run goes to Step 10.
 
 After any other validation verdict, run the review. `{n}` counts the reviews of this run from 1. In ask mode, the review arguments `{review arguments}` are `--branch {base-id}`. That form reviews only the lines that the change adds or changes. In planned mode, `--branch` would show the reviewer a committed unit file or the PRD. There, `{review arguments}` are the paths that `git diff --name-only --diff-filter=d {base-id}..HEAD -- .` lists. With `plans.commit` set to `true`, that command also ends with `':(exclude){folder}'`. With `{PRD folder}` set, that command also ends with `':(exclude){PRD folder}' ':(exclude)docs/prd/INDEX.md'`. When that command lists no path, record the review as `not run` with the reason `no changed file`, spawn no reviewer and go to Step 7. Otherwise spawn one general-purpose agent with the `Agent` tool and the name `reviewer-{n}`. The reviewer's kind of work is execution. Read `${CLAUDE_SKILL_DIR}/models.md` and pass the model and the effort that it gives for that kind. The review results file `{review results file}` is `{run folder}/review-{n}.md`. In a run with a target repository, `{review arguments}` end with `--repo {repo}`, and the prompt names `{review results file}` by its full path. Read the Repository paragraph section of `${CLAUDE_SKILL_DIR}/units.md` and fill `{repository paragraph}` by it. Send this prompt.
@@ -176,6 +178,7 @@ A counted finding is one of these:
 - a finding in the validation results file whose severity is counted
 - a finding in the review results file whose severity is counted and whose line belongs to the change
 - a deciding command of Step 8, other than the secret scan, that did not exit 0
+- a finding of an ordered check of Step 8 that carries the mark `confirmed` and a severity that is counted
 
 The validation and the review grade their findings on one scale: `critical`, `error`, `warning` and `info`. `verification.fix_severity` in `.ngentiq/config.yml` sets the lowest severity that is counted.
 
@@ -202,7 +205,7 @@ Done when no counted finding is open, the rounds are spent, a fix has ended with
 
 ### Step 8: Run the deciding commands
 
-Read `project.test_command` and `verification.check_commands` from `.ngentiq/config.yml`. A missing file or key leaves the value empty. Run each command once from the project root with one Bash call, exactly as configured. In a run with a target repository, that call is `cd {repo} && {command}`, with `{repo}` written as a full path. Run the test command first. Then run each check command. An empty test command is listed as not configured. Claude Code asks the user unless the project already allows them.
+Read `project.test_command` and `verification.check_commands` from `.ngentiq/config.yml`. A missing file or key leaves the value empty. Run each command once by the Project commands section of `${CLAUDE_SKILL_DIR}/units.md`, with `{base-id}` as `{since}`. A check command then runs when a file of the whole change lies under its `paths`, and is recorded as `skipped` otherwise. Run the test command first. Then run each check command. An empty test command is listed as not configured. A command for which `nq-orchestrate` recorded an exit code in this run, while HEAD was the commit that is HEAD now, keeps that exit code and is not run again. A command that `nq-orchestrate` skipped there, in a run of the commands whose `{since}` was `{base-id}`, stays `skipped` and is not run again. A command that it skipped with a later commit as `{since}` is run here, because an earlier merge of the change may lie under its `paths`.
 
 Then run the secret scan in an agent. `{head-id}` is the full id that `git rev-parse HEAD` prints now. The scan arguments `{scan arguments}` are `--range {base-id}..{head-id}`. `{k}` counts the secret scans of this run from 1, and the scan results file `{scan results file}` is `{run folder}/secret-scan-{k}.md`. Spawn one general-purpose agent with the `Agent` tool and the name `secret-scan-{k}`. The agent's kind of work is execution, with the model and the effort that `${CLAUDE_SKILL_DIR}/models.md` gives for that kind. In a run with a target repository, `{scan arguments}` end with `--repo {repo}`, and the prompt names `{scan results file}` by its full path. Read the Repository paragraph section of `${CLAUDE_SKILL_DIR}/units.md` and fill `{repository paragraph}` by it. Send this prompt.
 
@@ -227,18 +230,39 @@ gives the path of that file.
 
 Read only the agent's last line and `{scan results file}`. The scan's verdict is the `Verdict:` line of that file, and the scanner's exit code is its `Exit code:` line. An agent that ends without COMPLETE, or a file that lacks either line, leaves the scan recorded as not run. So does `Exit code: none`. Record the verdict line beside the scan's exit code.
 
-Record each command's exit code, including the scanner's. A denied or timed-out command is recorded as not run. An exit code outranks every agent's verdict.
+Record each command's exit code, including the scanner's. A denied or timed-out command is recorded as not run. A skipped command is no failure and no finding. An exit code outranks every agent's verdict.
 
-A secret scan that did not exit 0 is an open finding. It goes to the report and is shown at the checkpoint, and it never sends the run to Step 7, because a fix commit cannot take a secret out of an earlier commit. A commit that adds `nq-secret-ok` to a flagged line clears it in a later scan of the range. A line in a file that cannot hold a comment, such as JSON, is cleared by a commit that adds an entry under `secret_scan.allow` in `.ngentiq/config.yml` that names the file and the exact line, as `${CLAUDE_PLUGIN_ROOT}/skills/nq-scan-secrets/output.md` describes. The person decides at the checkpoint whether a finding holds no secret. Any other command that did not exit 0 is a counted finding. When a unit is not `done`, go to Step 9. Otherwise, while fewer than `{review_max}` fix rounds have run, such a finding sends the run to Step 7. In every other case go to Step 9.
+Then run the ordered checks. An ordered check is a further check of the built change that the user ordered for this run, in a message of this conversation or in an instruction file of the project, such as a review by a second model. With no such order, this paragraph and the next do nothing. Run the ordered checks only when every unit is `done` and no deciding command other than the secret scan failed. Run each ordered check that has not run in this run, the way its order says, on the commit `{head-id}`. Start several ordered checks in one turn. An agent that an ordered check starts does work of the kind that its order names. When the order names no model and no kind, the kind is execution, with the model and the effort that `${CLAUDE_SKILL_DIR}/models.md` gives for it. `{m}` counts the ordered checks from 1. When the order does not say how the check runs, spawn one general-purpose agent with the `Agent` tool and the name `ordered-check-{m}`, and send the prompt below. Fill `{repository paragraph}` by the Repository paragraph section of `${CLAUDE_SKILL_DIR}/units.md`. `{what to check and what to report}` is the part of the user's order that says what the check looks for and what it reports, in the user's words. Leave out the words that say who runs the check and when, such as "have one fresh agent review" or "before you ask me". Those words are for this session, and an agent that reads them may start another agent. The agent writes no file. Claude writes the results file from the agent's last message.
 
-Done when every deciding command has an exit code or a not-run reason, and the next step is chosen.
+```
+Check one change, as its user ordered. Change no file. Run each shell
+command alone, in its own call, with each folder written in full and no
+shell variable.
+
+{repository paragraph}
+
+Check for: {what to check and what to report}
+The change: the commits {base-id}..{head-id}. Read it with
+`git diff {base-id}..{head-id}` and read each changed file in full.
+
+End with one line for each finding, as `{file}:{line}: {the fault}`.
+With no finding, end with the line `No findings.`
+```
+
+A check that is ordered and cannot run, because a unit is not `done` or a deciding command failed, gets no file. The report lists it with `none` as its commit and its results file, and the reason in the Findings column. Write what each check returns, unchanged, to `{run folder}/ordered-check-{m}.md` with Write, under one line that names the check and `{head-id}`. An ordered check runs once in a run, unless its order asks for another pass after a fix.
+
+Then read the `file:line` of each finding of an ordered check in the code. A finding that the code confirms gets the mark `confirmed` and a severity on the scale of Step 7. Any other finding gets the mark `not confirmed` and the reason. Write each mark under its finding in the same file. A confirmed finding whose severity is counted is a counted finding of Step 7. The ordered checks run here, before the checkpoint question, so the user answers that question once, with every finding listed.
+
+A secret scan that did not exit 0 is an open finding. It goes to the report and is shown at the checkpoint, and it never sends the run to Step 7, because a fix commit cannot take a secret out of an earlier commit. A commit that adds `nq-secret-ok` to a flagged line clears it in a later scan of the range. A line in a file that cannot hold a comment, such as JSON, is cleared by a commit that adds an entry under `secret_scan.allow` in `.ngentiq/config.yml` that names the file and the exact line, as `${CLAUDE_PLUGIN_ROOT}/skills/nq-scan-secrets/output.md` describes. The person decides at the checkpoint whether a finding holds no secret. Any other command that did not exit 0 is a counted finding. When a unit is not `done`, go to Step 9. Otherwise, while fewer than `{review_max}` fix rounds have run, such a finding sends the run to Step 7, and so does a counted finding of an ordered check. In every other case go to Step 9.
+
+Done when every deciding command has an exit code, `skipped` or a not-run reason, every ordered check that could run has its file with a mark under each finding, and the next step is chosen.
 
 ### Step 9: Ask the checkpoint question
 
-Show the user the live result, such as the output of the command or the screen that the change adds, run in this session. Show the numbers of the result, each taken from a command that ran in this run. Then list every finding of the validation results file and of each review results file, counted or not, with its severity and its `file:line`. With no finding, say so. The numbers reconcile when all of these hold:
+Show the user the live result, such as the output of the command or the screen that the change adds, run in this session. Show the numbers of the result, each taken from a command that ran in this run. A command that ran through the program of the Project commands section left its whole output in its log file. Read the live result and its numbers from that log file, and do not run the command again for them. Then list every finding of the validation results file and of each review results file, counted or not, with its severity and its `file:line`. List every finding of each ordered check file of Step 8 too, with its mark and the name of its check. With no finding, say so. The numbers reconcile when all of these hold:
 
 - Every unit is `done`.
-- Every deciding command exited 0.
+- Every deciding command exited 0 or was skipped.
 - No counted finding is open.
 - The shown numbers agree with each other.
 
@@ -274,7 +298,7 @@ Verdict: {PASS|FAIL|ERROR}
 
 | Verdict | Meaning |
 |---------|---------|
-| `PASS` | Every unit is `done`, every deciding command exited 0, no counted finding is open and the user accepted. |
+| `PASS` | Every unit is `done`, every deciding command exited 0 or was skipped, no counted finding is open and the user accepted. |
 | `FAIL` | The run finished, and a `PASS` condition does not hold. The parentheses name what is open, joined by commas, such as `FAIL (1 unit failed, 2 commands failed, 3 findings open, checkpoint rejected)`. |
 | `ERROR` | The run stopped. The reason goes in parentheses: `no ask`, `no git repository`, `bad plan folder`, `wrong repository`, `detached HEAD`, `stopped at protected branch`, `wrong branch`, `question unanswered`, `orchestrate error`, `validation error`, `review error` or `no checkpoint`. A failed prerequisite prints this line after its `ERROR:` text. |
 
@@ -282,7 +306,7 @@ A routed run prints no verdict line, because `nq-implement` ends it with its own
 
 ## Constraints
 
-- **Claude manages.** Claude writes unit files, `handoff.md`, `ask.md` and the report, and no part of the change. Agents write the change in their own worktrees through `nq-orchestrate`.
+- **Claude manages.** Claude writes unit files, `handoff.md`, `ask.md`, the ordered check files and the report, and no part of the change. Agents write the change in their own worktrees through `nq-orchestrate`.
 - **No push and no protected merge.** Never push, tag or merge into a protected branch.
 - **Blind checks.** The validator and the reviewer never see an agent's report, a unit file or `handoff.md`.
 - **Exit codes decide.** A command's exit code from this run outranks every agent's verdict. Every number shown to the user comes from a command in this run. The Bash tool reports an exit code other than 0 as a line `Exit code {n}` in its result, and a call that returns with no such line exited 0. A summary line that a command prints never stands in for its exit code.
@@ -290,4 +314,4 @@ A routed run prints no verdict line, because `nq-implement` ends it with its own
 - **Read the state before stating it.** The person may act outside the session during a run: push, merge, pull, edit a file or switch a branch. Before Claude says what is done, what is left or what comes next, and after every answer from the person, it reads the state it speaks of in that turn, with a command or a file read: the branch, the commits, the unit files and the files of the run. A fact recalled from earlier in the run is not a reading.
 - **General-purpose agents.** Every agent the run spawns is a general-purpose agent.
 - **Verdict skills run in agents.** The review of Step 6 and the secret scan of Step 8 each run in an agent, and Claude reads only the agent's last line and its results file. Run by hand, `nq-review-code` and `nq-scan-secrets` run in the person's session.
-- **One command per shell call.** Claude follows the paragraph that replaces `{shell rule}` in the Agent brief section of `${CLAUDE_SKILL_DIR}/units.md`. Read it there. A command taken from `.ngentiq/config.yml` runs as configured. When `shell.one_command_rule` in `.ngentiq/config.yml` is `false`, this rule is off, and Claude does not apply that paragraph.
+- **One command per shell call.** Claude follows the paragraph that replaces `{shell rule}` in the Agent brief section of `${CLAUDE_SKILL_DIR}/units.md`. Read it there. A command taken from `.ngentiq/config.yml` runs as configured, through the program of the Project commands section of `units.md`. When `shell.one_command_rule` in `.ngentiq/config.yml` is `false`, this rule is off, and Claude does not apply that paragraph.

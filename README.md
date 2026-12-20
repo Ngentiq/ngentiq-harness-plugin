@@ -15,7 +15,7 @@ The ngentiq harness helps your AI coding agent plan, build, review and commit ch
 | Codex | [Install the skills](#install-for-codex) and approve the hook with `/hooks` | Checks Bash commands with `PreToolUse` |
 | Grok Build (Cursor) | [Install the Cursor skills](#install-for-grok-build-cursor) | Checks `beforeShellExecution` |
 
-This repository is a plugin marketplace with one plugin, `ngentiq`. It is open source under the Apache License 2.0. This version, 0.1.0-rc.6, is a release candidate of 0.1.0. Expect rough edges, and see "Known defects" below.
+This repository is a plugin marketplace with one plugin, `ngentiq`. It is open source under the Apache License 2.0. This version, 0.1.0-rc.7, is a release candidate of 0.1.0. Expect rough edges, and see "Known defects" below.
 
 ## What it needs
 
@@ -197,11 +197,14 @@ A PRD is a product requirements document.
 | Skill | What it does |
 |---|---|
 | `nq-generate-pr` | Writes the title and body of a pull request for the current branch, after a secret scan of its commits. With `--run <run folder>`, the body quotes the commands and the exit codes that a run of `nq-work` recorded. The body also says whether a revert can undo the change and which files import the changed ones |
-| `nq-open-pr` | Pushes the current branch and opens a pull request on GitHub from the text that `nq-generate-pr` wrote, after one question to you. `--draft` opens a draft. On a branch whose pull request is open, it pushes the new commits and leaves the title and the body, unless you give `--update-text` |
+| `nq-open-pr` | Pushes the current branch and opens a pull request on GitHub from the text that `nq-generate-pr` wrote, on your yes. `--draft` opens a draft. On a branch whose pull request is open, it pushes the new commits and leaves the title and the body, unless you give `--update-text` |
 | `nq-generate-changelog` | Writes one release section of `CHANGELOG.md` from the git history. You only |
 | `nq-generate-adr` | Writes one numbered Architecture Decision Record to `adrs/` from a decision you describe. You only |
 | `nq-generate-runbook` | Writes an operational runbook for a named component or process. You only |
 | `nq-write-plain` | Repairs the prose style of new text, named files or a passage without changing what the text claims |
+| `nq-brief` | Writes the brief that starts a thread, an agent or a delegate, or that an issue carries for an agent, with one place for the work and the criteria that remove the worktrees and branches the reader made |
+| `nq-hand-over` | Writes a hand-over file under `tmp/hand-over/` so that a fresh session continues the unfinished work of this one |
+| `nq-agent-writing` | Applies the rules for a document that an agent reads, such as a skill, a `CLAUDE.md` or a brief: what goes where, and how each step ends |
 
 ### Add your own agents and skills
 
@@ -242,7 +245,7 @@ Pick a small change that one pass can write and test. Commit or set aside your o
    /ngentiq:nq-open-pr
    ```
 
-   It asks one question that names the branch and the base. On your yes it pushes the branch and opens the pull request on GitHub with `gh`, from the text of step 3, unchanged. `--draft` opens a draft. `nq-work` never pushes, tags or merges into a protected branch, and `nq-generate-pr` opens no pull request.
+   It asks one question that names the branch and the base. It asks nothing when an earlier message of yours in the conversation already told the session to push that branch and open the pull request. On your yes it pushes the branch and opens the pull request on GitHub with `gh`, from the text of step 3, unchanged. `--draft` opens a draft. `nq-work` never pushes, tags or merges into a protected branch, and `nq-generate-pr` opens no pull request.
 
 | When | What you are asked |
 |---|---|
@@ -414,7 +417,7 @@ All settings are keys of `.ngentiq/config.yml` in the project. `nq-setup` writes
 | `monorepo.subprojects` | Not set | The folder and the name of each sub-project |
 | `git.protected_branches` | No list, so the guard protects `main` and `master` | The branches that the guard lets no agent push to. A `*` matches any run of characters, so `release/*` covers `release/1.0` |
 | `verification.fix_severity` | `error` | The lowest severity of finding that `nq-work` fixes. The validation and the review grade on one scale: `critical`, `error`, `warning` and `info`. With `error`, `nq-work` fixes the `critical` and `error` findings of both. With `warning`, it also fixes the `warning` findings of the validation, and the `warning` findings of the review on the lines a change touches. `nq-setup` recommends `warning` for a project with under 200 commits or with no commit older than 90 days |
-| `verification.check_commands` | No command | The check commands of the project, each with a `name` and a `command`, such as a typecheck or a lint command. A run executes each one after the test command |
+| `verification.check_commands` | No command | The check commands of the project, each with a `name` and a `command`, such as a typecheck or a lint command. A run executes each one after the test command. An entry may also have `paths`, a list of files and folders. A run then skips the command when no changed file lies under them, and an entry that starts with `!` takes its files out |
 | `git.push_check` | `true` | `false` turns off the guard's check of pushes |
 | `worktrees.path` | `.claude/worktrees` under the install root | The folder that holds the agents' worktrees. A relative path is taken from the install root |
 | `shell.one_command_rule` | `true` | With `true`, `nq-work`, `nq-orchestrate`, `nq-implement` and each agent run one command per shell call. `false` turns that rule off. The git guard still applies |

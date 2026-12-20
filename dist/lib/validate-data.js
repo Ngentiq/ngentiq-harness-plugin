@@ -79,6 +79,15 @@ function checkCommandIssues(list) {
                 issues.push({ where: childPath(where, 'name'), reason: `duplicate name "${name}"` });
             seen.add(name);
         }
+        const paths = entry.paths;
+        if (paths !== undefined && paths !== null) {
+            if (!Array.isArray(paths)) {
+                issues.push({ where: childPath(where, 'paths'), reason: `expected array, got ${kindOf(paths)}` });
+            }
+            else {
+                issues.push(...listEntryIssues(paths, childPath(where, 'paths'), (item, at) => isBlank(item) ? [{ where: at, reason: 'required non-empty string' }] : []));
+            }
+        }
         return issues;
     });
 }

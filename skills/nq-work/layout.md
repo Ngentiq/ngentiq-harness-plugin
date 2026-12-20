@@ -29,11 +29,18 @@ Commits: {base-id}..{head-id}
 
 Fix rounds: {rounds run} of {review_max}
 
+### Ordered checks
+
+| Check | Commit | Results file | Findings |
+|-------|--------|--------------|----------|
+| {the check, as the user's order names it} | {the commit it read, or "none"} | {run folder}/ordered-check-{m}.md, or "none" | {confirmed} confirmed, {not confirmed} not confirmed, or "not run" with the reason |
+
 ### Deciding commands
 
 | Command | Exit code |
 |---------|-----------|
-| {command} | {exit code, or "not run" with the reason} |
+| {command} | {exit code, "skipped", or "not run" with the reason} |
+| secret scan | {the scanner's exit code and the scan's verdict line, or "not run" with the reason} |
 
 ### Open findings
 

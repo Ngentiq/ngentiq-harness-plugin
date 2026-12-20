@@ -2,7 +2,7 @@
 
 # Units
 
-`nq-work`, `nq-implement` and `nq-orchestrate` read the sections below. Every skill that takes `--repo` reads the Target repository section, which also defines a run across repositories. `nq-work`, `nq-build`, `nq-validate`, `nq-generate-prd` and `nq-review-prd` read the Repository paragraph section. `nq-work`, `nq-orchestrate`, `nq-build` and `nq-open-pr` read the Protected branch section.
+`nq-work`, `nq-implement` and `nq-orchestrate` read the sections below. Every skill that takes `--repo` reads the Target repository section, which also defines a run across repositories. `nq-work`, `nq-build`, `nq-validate`, `nq-generate-prd` and `nq-review-prd` read the Repository paragraph section. `nq-work`, `nq-orchestrate`, `nq-build` and `nq-open-pr` read the Protected branch section. `nq-work` and `nq-orchestrate` read the Project commands section.
 
 ## Unit
 
@@ -135,6 +135,7 @@ In a run across repositories, the body also holds `# Contract`, the contract bet
 - **Paths exist.** Every file that a unit modifies or deletes exists already or is created by a unit in its `depends-on` chain.
 - **Shared paths are ordered.** Two units whose fences share a path get a `depends-on` edge.
 - **Reliance is ordered.** A unit that relies on a file that another unit creates or changes gets a `depends-on` edge to that unit. This holds when the two fences share no path.
+- **The fence holds what the change drags along.** A unit's fence holds each existing file that must change with the unit's own files for the project's commands to pass. Those are the tests of each behaviour that the unit alters, a file that lists the files of a folder, such as a project file or an index, and a file that a command of the project writes or compares, such as a snapshot or generated code. Before a fence is written, search the repository for each name that the unit changes or removes, and add each file that the search finds and that the change breaks.
 - **Edges point back.** Every `depends-on` entry names a lower-numbered unit of the same folder.
 - **One cycle each.** A change too wide for one build-test cycle is split into several units.
 
@@ -184,6 +185,12 @@ below. A testing rule of the project wins where it says something else.
   it removes a behaviour, delete its test. When it only moves code,
   change no test.
 - Write no test that no fault in the code would fail.
+
+When the change cannot be finished without a change to a path outside
+your fence, such as a test that the change breaks, change no such path.
+Keep your work in the worktree, commit nothing and report NEED-INPUT
+with each such path and one line of reason for it. A message may then
+give you a wider fence. Finish the unit by it.
 
 Run the test command
 and each check command. Some commands need files that git ignores, such
@@ -242,6 +249,57 @@ and say what you ran instead.
 The brief holds that paragraph in full in place of `{shell rule}`. Inside the paragraph, `{folder}` and `{command}` stay as written. They stand for any folder and any command. The agent fills the placeholders of its report.
 
 The commands that the agent runs are no verdict. The skill that merges the units runs the commands on the merged result.
+
+## Project commands
+
+The project's commands are `project.test_command` and each entry of `verification.check_commands` in `.ngentiq/config.yml`. `nq-orchestrate` runs them after a batch of merges, and `nq-work` runs them as its deciding commands. Both run each command through the plugin's program, with one Bash call for each command. An empty test command is recorded as `not configured`, with no call.
+
+| Command | Call |
+|---------|------|
+| The test command | `node "${CLAUDE_PLUGIN_ROOT}/dist/cli/run-command.js" --test --since {since}` |
+| A check command | `node "${CLAUDE_PLUGIN_ROOT}/dist/cli/run-command.js" {name} --since {since}`, with `{name}` in single quotes when it holds a space |
+
+`{since}` is the commit that the step names. In a run with a target repository, each call ends with `--repo {repo}`, with `{repo}` written as a full path. The program reads the command from `.ngentiq/config.yml` by the rule of the Target repository section and runs it in the project root, exactly as configured. It writes the whole output of the command to a log file under `tmp/nq-commands/` in the install root. It prints the lines below and nothing else of the output, so a command that passes puts four lines into the session.
+
+```
+Command: {name}: {command}
+Result: {passed or failed}
+Exit code: {exit code}
+Log: {log file}
+Last {n} lines:
+{the last 40 lines of the output, for a failed command only}
+```
+
+A command that the program skips did not run, so it has no exit code and no log file. The program prints two lines for it.
+
+```
+Command: {name}: {command}
+Result: skipped, no file changed since {since} lies under its paths
+```
+
+The program's own exit code is the command's exit code. Take the first row that matches.
+
+| What the call returns | Record |
+|-----------------------|--------|
+| A `Result:` line that starts with `skipped` | `skipped`. It is no failure |
+| `Result: passed` | Exit code 0 |
+| `Result: failed` | The exit code of the `Exit code:` line. The failure of the command is the lines after `Last {n} lines:`, word for word. Read the log file only when those lines do not show the fault |
+| No `Result:` line, because the program did not start or Claude Code denied the call | Run the command itself with one Bash call, exactly as configured. In a run with a target repository, that call is `cd {repo} && {command}`. Record its exit code, and take the last 40 lines of its output as the failure of a command that did not exit 0. A command that Claude Code denies here is recorded as `not run`, and it is no failure |
+
+A check command may name the paths that make it needed, with the key `paths`. Each entry is a file or a folder of the project, and a folder covers every file under it. An entry that starts with `!` takes its files out, and a list with only such entries covers every other file. The program skips a check command when no file that changed between `{since}` and HEAD lies under its `paths`. A check command with no `paths` runs for every change, and so does the test command.
+
+```yaml
+verification:
+  check_commands:
+    - name: web-test
+      command: npm --prefix web test
+      paths: [web/]
+    - name: build
+      command: dotnet build
+      paths: ["!web/", "!docs/"]
+```
+
+Every skill's `allowed-tools` line grants the plugin's programs, so a session does not ask before a call of this program. The command that the program runs comes from `.ngentiq/config.yml` alone, and the program takes no command text as an argument.
 
 ## Run folder
 
