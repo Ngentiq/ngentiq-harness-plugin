@@ -52,7 +52,7 @@ Done when every requirement has a number, a type and a priority, and every gap i
 
 ### Step 4: Analyze the impact
 
-Find the code that each requirement touches. Do the analysis yourself when it fits in a handful of tool calls. Otherwise spawn `Explore` agents with the `Agent` tool, in parallel, at most four and one per area below. Each agent's kind of work is scout. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and pass the model and the effort that it gives for that kind. Spawn an agent only for an area that the feature touches.
+Find the code that each requirement touches. Do the analysis yourself when it fits in a handful of tool calls. Otherwise spawn agents with the `Agent` tool, in parallel, at most four and one per area below. Each agent's kind of work is scout. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and start the agent the way that file sets out for that kind. Spawn an agent only for an area that the feature touches.
 
 | Area | What the agent looks for |
 |------|--------------------------|

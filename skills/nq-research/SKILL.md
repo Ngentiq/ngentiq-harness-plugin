@@ -58,7 +58,7 @@ Done when `plan.md` lists every part with its slug and the assumptions, or the i
 
 ### Step 4: Spawn one agent per part
 
-Read `${CLAUDE_SKILL_DIR}/prompts.md` in full. Fill `{part template}` in the part prompt with `${CLAUDE_SKILL_DIR}/part-template.md`, the full path of the part template. Spawn one agent per part with the `Agent` tool, in parallel. Each part agent's kind of work is judgment. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and pass the model and the effort that it gives for that kind. Run at most five agents at once. Start each queued part when a running agent ends.
+Read `${CLAUDE_SKILL_DIR}/prompts.md` in full. Fill `{part template}` in the part prompt with `${CLAUDE_SKILL_DIR}/part-template.md`, the full path of the part template. Spawn one agent per part with the `Agent` tool, in parallel. Each part agent's kind of work is judgment. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and start the agent the way that file sets out for that kind. Run at most five agents at once. Start each queued part when a running agent ends.
 
 Give each agent the part prompt from `prompts.md`, filled in for its own part. `{scope}`, `{sources}`, `{depth}` and `{assumptions}` are the points that Step 1 settled, with `none` for no assumption. `{N}` is the number of parts. Each agent writes its findings to `part-{NN}-{part-slug}.md` in the folder. `{NN}` has two digits, as in `part-01-current-state.md`.
 
@@ -68,7 +68,7 @@ Done when every part agent has reported or ended.
 
 ### Step 5: Write the summary
 
-Spawn one synthesis agent with the synthesis prompt from `${CLAUDE_SKILL_DIR}/prompts.md`. The synthesis agent's kind of work is judgment too, with the model and the effort of Step 4. Fill it with the part files of the parts that completed and with each missing part and its state. `{completed count}` is the number of parts that completed. The synthesis agent writes `SUMMARY.md` to the folder.
+Spawn one synthesis agent with the synthesis prompt from `${CLAUDE_SKILL_DIR}/prompts.md`. The synthesis agent's kind of work is judgment too, and Claude starts it the way Step 4 sets out. Fill it with the part files of the parts that completed and with each missing part and its state. `{completed count}` is the number of parts that completed. The synthesis agent writes `SUMMARY.md` to the folder.
 
 Done when `SUMMARY.md` exists, or the synthesis agent's failure is noted for Step 6.
 

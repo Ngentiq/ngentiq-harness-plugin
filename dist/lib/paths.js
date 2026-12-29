@@ -17,7 +17,7 @@ export function findPackageRoot(startDir) {
             break;
         dir = parent;
     }
-    throw new Error(`ngentiq harness package root not found: no ${MARKER_FILE} in ${start} or the ${MAX_LEVELS_UP} folders above it, and NGENTIQ_ROOT is not set`);
+    throw new Error(`Ngentiq Harness package root not found: no ${MARKER_FILE} in ${start} or the ${MAX_LEVELS_UP} folders above it, and NGENTIQ_ROOT is not set`);
 }
 export function packageRoot() {
     if (cachedPackageRoot)

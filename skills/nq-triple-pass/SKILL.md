@@ -10,7 +10,7 @@ allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**) Bash(node "${CLAUDE_PLUGIN_ROOT}/
 
 # nq-triple-pass
 
-This skill gives N general-purpose agents the same prompt on one task and has one more agent merge their results into `aggregated-result.md`. The passes are independent attempts at the same unchanged material, so the skill never splits the task into parts. It suits a one-shot assessment or a review of outside code, because nothing is fixed between passes.
+This skill gives N agents the same prompt on one task and has one more agent merge their results into `aggregated-result.md`. The passes are independent attempts at the same unchanged material, so the skill never splits the task into parts. It suits a one-shot assessment or a review of outside code, because nothing is fixed between passes.
 
 **Arguments**: $ARGUMENTS
 
@@ -67,7 +67,7 @@ Done when the folder exists.
 
 ### Step 3: Launch the passes
 
-Spawn one general-purpose agent per pass, each through its own `Agent` call with a `name`. Each pass's kind of work is execution. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and pass the model and the effort that it gives for that kind. Spawn at most five agents at once. Start each queued pass as soon as a running pass ends. Use the same agent type for every pass, because a mix of types splits the work by viewpoint. Before any pass starts, narrow any task too wide for one agent to finish without spawning more agents.
+Spawn one agent per pass, each through its own `Agent` call with a `name`. Each pass's kind of work is execution. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and start the agent the way that file sets out for that kind. Spawn at most five agents at once. Start each queued pass as soon as a running pass ends. Use the same agent type for every pass, because a mix of types splits the work by viewpoint. Before any pass starts, narrow any task too wide for one agent to finish without spawning more agents.
 
 Name each pass for its pass file and never for its order. The names are `pass-a`, `pass-b`, `pass-c` and so on, matching the `pass-{letter}.md` file each one writes. The letter names the agent's pass file and nothing else. Never tell an agent the number of passes, or any order or rank among them. Every agent gets the prompt below, and only the path on the `Results file:` line differs. The pass file starts with the frontmatter in `${CLAUDE_SKILL_DIR}/pass-frontmatter-template.md`. An agent cannot resolve that variable, so the prompt names the file by its installed path.
 
@@ -96,7 +96,7 @@ Done when every pass has reported or ended.
 
 ### Step 4: Aggregate the results
 
-A pass that reports FAILED or BLOCKED, or ends without a report, is not run again. With no completed pass, spawn no aggregator, record the aggregator as `not run` and go to Step 5. Otherwise aggregate the passes that completed. Name each missing pass and its state in the aggregator's prompt, in `aggregated-result.md` and in the Step 5 summary. Spawn one general-purpose agent with the name `aggregator`. The aggregator's kind of work is execution too, with the model and the effort of Step 3. It reads the completed pass files and writes `aggregated-result.md` in the layout of `${CLAUDE_SKILL_DIR}/aggregate-template.md`. The aggregation runs in an agent so that the pass files stay out of the main conversation.
+A pass that reports FAILED or BLOCKED, or ends without a report, is not run again. With no completed pass, spawn no aggregator, record the aggregator as `not run` and go to Step 5. Otherwise aggregate the passes that completed. Name each missing pass and its state in the aggregator's prompt, in `aggregated-result.md` and in the Step 5 summary. Spawn one agent with the name `aggregator`. The aggregator's kind of work is execution too, and Claude starts it the way Step 3 sets out. It reads the completed pass files and writes `aggregated-result.md` in the layout of `${CLAUDE_SKILL_DIR}/aggregate-template.md`. The aggregation runs in an agent so that the pass files stay out of the main conversation.
 
 ```
 You are aggregating {completed} pass files. Each pass file holds one agent's

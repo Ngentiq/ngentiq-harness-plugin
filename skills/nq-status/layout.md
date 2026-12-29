@@ -5,7 +5,7 @@
 Step 5 prints the result in this layout:
 
 ```
-ngentiq harness status
+Ngentiq Harness status
 
 System
 | Item | Value |

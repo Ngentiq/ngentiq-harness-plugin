@@ -81,7 +81,7 @@ Done when `tmp/validate/` exists.
 
 ### Step 3: Spawn the validator
 
-Spawn one general-purpose agent with a single `Agent` call and the name `validator`. The validator's kind of work is assurance. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and pass the model and the effort that it gives for that kind. Its prompt carries the inputs of Step 1 and nothing else. Leave out the implementer's account of the work, which is any report, notes, plan, commit rationale or self-assessment.
+Spawn one agent with a single `Agent` call and the name `validator`. The validator's kind of work is assurance. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and start the agent the way that file sets out for that kind. Its prompt carries the inputs of Step 1 and nothing else. Leave out the implementer's account of the work, which is any report, notes, plan, commit rationale or self-assessment.
 
 The validator follows `${CLAUDE_SKILL_DIR}/procedure.md`. It writes `{results-file}` in the layout of `${CLAUDE_SKILL_DIR}/layout.md`. An agent cannot resolve that variable, so the prompt names both files by their installed paths. For an ask in double quotes, the prompt has the `Ask:` line with the user's words. For an ask file, the prompt has an `Ask file:` line with the file's path in place of the `Ask:` line. A follow-up file adds a second `Ask file:` line with its path. With no excluded folder, the `Excluded:` line says `none`. In every run, the prompt gives `{results-file}` and each ask file by its full path, because the validator's shell may start in another folder. Read the Repository paragraph section of `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/units.md` and fill `{repository paragraph}` by it.
 
@@ -114,7 +114,7 @@ The validator ends with one line that says COMPLETE, FAILED, BLOCKED or NEED-INP
 |------|--------|
 | COMPLETE | Read `{results-file}` down to its first `---` line, and go to Step 5. |
 | NEED-INPUT | Read the question in `{results-file}` and put it to the user. Wait for the answer. Send the answer with `SendMessage` to the agent that asked, as its one reply. Act on the line that agent ends with next, by this table. A second NEED-INPUT line ends the run with the reason `asked twice`. |
-| BLOCKED | Read the cause in `{results-file}` when the file exists. Remove any part of the implementer's account from the Step 3 prompt. Spawn one fresh agent named `validator-2` with that prompt, on the model and the effort of Step 3, and act on its last line by this table. A second BLOCKED line ends the run with the reason `blocked twice`. |
+| BLOCKED | Read the cause in `{results-file}` when the file exists. Remove any part of the implementer's account from the Step 3 prompt. Spawn one fresh agent named `validator-2` with that prompt, started the way Step 3 sets out, and act on its last line by this table. A second BLOCKED line ends the run with the reason `blocked twice`. |
 | FAILED | End the run with the reason `validator failed`. |
 
 The run ends with the reason `question unanswered` when the user declines the question or leaves it open.

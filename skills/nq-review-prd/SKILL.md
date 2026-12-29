@@ -119,7 +119,7 @@ Done when every section in `checks.md` and the document header has a status, and
 
 List the references that the Feasibility heading of `${CLAUDE_SKILL_DIR}/checks.md` names. Note for each reference its kind, its section, and whether the PRD calls it new, existing or modified, or does not say. A PRD with no reference skips the rest of this step.
 
-Check ten or fewer references inline with file listings, text searches and reads. For more than ten references, spawn one Explore agent with the `Agent` tool for each kind that holds a reference, at most three agents. Each agent's kind of work is scout. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and pass the model and the effort that it gives for that kind. Give each agent this prompt. Read the Repository paragraph section of `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/units.md` and fill `{repository paragraph}` by it.
+Check ten or fewer references inline with file listings, text searches and reads. For more than ten references, spawn one agent with the `Agent` tool for each kind that holds a reference, at most three agents. Each agent's kind of work is scout. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and start the agent the way that file sets out for that kind. Give each agent this prompt. Read the Repository paragraph section of `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/units.md` and fill `{repository paragraph}` by it.
 
 ```
 Check each reference below against the code of this project, and change no file.

@@ -61,7 +61,7 @@ Find these facts about the component:
 - the commands that start it, stop it, deploy it and check its health
 - its failure modes, such as error messages, retries, timeouts and health checks
 
-Do the analysis yourself when it fits in a handful of tool calls. Otherwise spawn `Explore` agents with the `Agent` tool, in parallel, at most three and one per area below. Each agent's kind of work is scout. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and pass the model and the effort that it gives for that kind. Spawn an agent only for an area that the component has.
+Do the analysis yourself when it fits in a handful of tool calls. Otherwise spawn agents with the `Agent` tool, in parallel, at most three and one per area below. Each agent's kind of work is scout. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and start the agent the way that file sets out for that kind. Spawn an agent only for an area that the component has.
 
 | Area | What the agent looks for |
 |------|--------------------------|

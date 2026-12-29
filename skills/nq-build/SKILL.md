@@ -26,7 +26,7 @@ An argument of digits only is a PRD number. A path of the form `docs/prd/{NNN}-{
 
 A stage passes when its skill ends with `Verdict: PASS`. `nq-generate-prd` and `nq-prd-status` print no verdict line. For them, each step names the block that counts as a pass. Their stage verdict line is their `ERROR:` line, or their last line when they print none. The skill ignores each `Next step:` line that a stage prints. To stop the run at a stage, record the stage, its stage verdict line and the resume command, and go to Step 9. The resume command is `/nq-build {feature description}` at stage 1 and `/nq-build {NNN}` at every later stage.
 
-Steps 2 and 7 each run a skill that ends with a verdict in an agent, and Claude reads only the agent's last line and its results file. There the skill's verdict line is the last line of the results file. The results folder `{results folder}` is `tmp/nq-build/{NNN}-{slug}/` under the install root, named after the PRD folder `docs/prd/{NNN}-{slug}/` that holds `{PRD file}`. A rerun writes over the results files of an earlier run, and no step reads a results file that this run did not write. `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` gives the model and the effort of the kind of work that each of those steps names.
+Steps 2 and 7 each run a skill that ends with a verdict in an agent, and Claude reads only the agent's last line and its results file. There the skill's verdict line is the last line of the results file. The results folder `{results folder}` is `tmp/nq-build/{NNN}-{slug}/` under the install root, named after the PRD folder `docs/prd/{NNN}-{slug}/` that holds `{PRD file}`. A rerun writes over the results files of an earlier run, and no step reads a results file that this run did not write. `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` gives the agent type, the model and the effort of the kind of work that each of those steps names.
 
 ## Prerequisites
 
@@ -72,7 +72,7 @@ This step is stage 2. Read `{PRD file}`. `{status}` is the text after its first 
 | `Draft` | Run `ngentiq:nq-review-prd` in an agent, as the next paragraph sets out. |
 | No `**Status**:` line, or other text | Print `ERROR: {PRD file} has no status that nq-prd-status reads.` Go to Step 9 with `Verdict: ERROR (no status line)`. |
 
-For a `Draft` PRD, spawn one general-purpose agent with the `Agent` tool and the name `prd-reviewer`. The agent's kind of work is execution. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and pass the model and the effort that it gives for that kind. `{skill}` is `ngentiq:nq-review-prd`, and `{skill arguments}` are `{NNN}`. The results file `{results file}` is `{results folder}/review-prd.md`, and the prompt names it by its full path. In a run with a target repository, `{skill arguments}` end with `--repo {repo}`. Read the Repository paragraph section of `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/units.md` and fill `{repository paragraph}` by it. Send this prompt.
+For a `Draft` PRD, spawn one agent with the `Agent` tool and the name `prd-reviewer`. The agent's kind of work is execution. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and start the agent the way that file sets out for that kind. `{skill}` is `ngentiq:nq-review-prd`, and `{skill arguments}` are `{NNN}`. The results file `{results file}` is `{results folder}/review-prd.md`, and the prompt names it by its full path. In a run with a target repository, `{skill arguments}` end with `--repo {repo}`. Read the Repository paragraph section of `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/units.md` and fill `{repository paragraph}` by it. Send this prompt.
 
 ```
 Run one skill and write its output to a file. Change no file except
@@ -146,7 +146,7 @@ Done when the PRD is Implemented and its change is committed or had nothing to c
 
 ### Step 7: Write the pull request text
 
-This step is stage 7. Run `ngentiq:nq-generate-pr` in an agent. Spawn one general-purpose agent with the `Agent` tool and the name `pr-author`. The agent's kind of work is authoring, with the model and the effort that `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` gives for that kind. Send the prompt of Step 2, by the rules of that step. `{skill}` is `ngentiq:nq-generate-pr`, `{skill arguments}` are `--prd {PRD file} --run {run folder}`, and `{results file}` is `{results folder}/generate-pr.md`.
+This step is stage 7. Run `ngentiq:nq-generate-pr` in an agent. Spawn one agent with the `Agent` tool and the name `pr-author`. The agent's kind of work is authoring. Start it the way `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` sets out for that kind. Send the prompt of Step 2, by the rules of that step. `{skill}` is `ngentiq:nq-generate-pr`, `{skill arguments}` are `--prd {PRD file} --run {run folder}`, and `{results file}` is `{results folder}/generate-pr.md`.
 
 `{run folder}` is the run folder of the work stage, `tmp/nq-work/{plan name}/` under the install root, written as a full path. `{plan name}` is the name of `{folder}`, as in Step 5. After a skip of stages 4 to 6, `{folder}` is the one plan folder that names the PRD, found by the search of Step 4. Look for `{run folder}/report.md` with a file search. Leave `--run {run folder}` out of the arguments when no plan folder or several name the PRD, or when the search finds no report.
 
@@ -204,7 +204,7 @@ Verdict: {PASS|FAIL|ERROR}
 ## Constraints
 
 - **One change of its own.** The skill writes no file. Its one change is the commit of Step 6, made after the work stage. It commits nothing before the work stage. Every other change comes from a skill that it invokes or from an agent of Step 2 or Step 7, which writes its results file under `tmp/nq-build/`.
-- **Verdict skills run in agents.** `nq-review-prd` and `nq-generate-pr` each run in a general-purpose agent, and Claude reads only the agent's last line and its results file. Run by hand, each runs in the person's session. Every skill that asks the user a question runs in this session.
+- **Verdict skills run in agents.** `nq-review-prd` and `nq-generate-pr` each run in an agent, and Claude reads only the agent's last line and its results file. Run by hand, each runs in the person's session. Every skill that asks the user a question runs in this session.
 - **Disk decides.** The skill keeps no state file. A stage whose product exists on disk is skipped, so a rerun resumes the run. Stages 7 and 8 always run. The person may act outside the session between stages, so Claude reads a stage's product from disk in the turn it speaks of it. A fact recalled from earlier in the run is not a reading.
 - **First failure stops.** No stage runs after a stage that does not pass.
 - **A push only through stage 8.** The skill itself pushes nothing and opens no pull request. Stage 8 invokes `nq-open-pr`, which pushes only on the user's yes and sends the text of stage 7 unchanged. The skill never merges a pull request.
