@@ -73,7 +73,7 @@ Done when every candidate with evidence runs or has the state `kept`.
 
 ### Step 5: Spawn one agent per area
 
-Read `${CLAUDE_SKILL_DIR}/prompts.md` in full. Spawn one general-purpose agent per running area, with one `Agent` call each. Each agent's kind of work is authoring. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and pass the model and the effort that it gives for that kind. Give each agent the area prompt from `prompts.md`, filled in for its own area. Run at most five agents at once. Start each queued area when a running agent ends.
+Read `${CLAUDE_SKILL_DIR}/prompts.md` in full. Spawn one agent per running area, with one `Agent` call each. Each agent's kind of work is authoring. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and start the agent the way that file sets out for that kind. Give each agent the area prompt from `prompts.md`, filled in for its own area. Run at most five agents at once. Start each queued area when a running agent ends.
 
 Each agent writes only its own output file. Claude Code may ask the user to approve each agent's write of its output file.
 

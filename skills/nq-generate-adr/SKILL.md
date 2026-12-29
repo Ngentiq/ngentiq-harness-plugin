@@ -86,7 +86,7 @@ Done when each of these files that exists is read, and each conflicting record i
 
 ### Step 4: Analyze the decision
 
-Find the problem that the decision solves, the alternatives with their costs, the effect on the current code and the consequences of the decision. Read the code that the decision touches. Do the reading yourself when it fits in a handful of tool calls. Otherwise spawn `Explore` agents with the `Agent` tool, in parallel, at most four and one per area of code that the decision touches. Each agent's kind of work is scout. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and pass the model and the effort that it gives for that kind. Give each agent this prompt. `{decision}` is the decision with the answers from Step 2, and `{area}` is the agent's area of code.
+Find the problem that the decision solves, the alternatives with their costs, the effect on the current code and the consequences of the decision. Read the code that the decision touches. Do the reading yourself when it fits in a handful of tool calls. Otherwise spawn agents with the `Agent` tool, in parallel, at most four and one per area of code that the decision touches. Each agent's kind of work is scout. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and start the agent the way that file sets out for that kind. Give each agent this prompt. `{decision}` is the decision with the answers from Step 2, and `{area}` is the agent's area of code.
 
 ```
 Read the code of one area for an architecture decision. Read files and

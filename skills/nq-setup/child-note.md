@@ -7,7 +7,7 @@ Step 7 writes the note below at the top of a child repository's `CLAUDE.md` or `
 
 ```markdown
 <!-- ngentiq note, first line. nq-setup replaces the lines from here to the last line of the note. -->
-This note is for a person who starts a Claude Code session in this folder. The ngentiq harness, a Claude Code plugin, is installed in the folder `{install root}`. A session started there loads its skills. A session started here does not, unless the harness is also installed here.
+This note is for a person who starts a Claude Code session in this folder. The Ngentiq Harness, a Claude Code plugin, is installed in the folder `{install root}`. A session started there loads its skills. A session started here does not, unless the harness is also installed here.
 
 This note asks nothing of an agent that a session in `{install root}` sent here. Such an agent carries on with its task.
 <!-- ngentiq note, last line. -->

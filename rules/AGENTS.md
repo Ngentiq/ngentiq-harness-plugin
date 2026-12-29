@@ -20,15 +20,15 @@ Map Claude Code tool names in skill steps to your runtime's equivalents:
 |---|---|---|---|
 | `Bash` | `run_command` | `exec_command` | `Shell` |
 | `AskUserQuestion` | `ask_question` | `request_user_input_async` (or ask in chat) | Ask in chat |
-| `Agent` (general-purpose) | `invoke_subagent` with `TypeName: "self"` | `collaboration.spawn_agent` | `Task` (`generalPurpose`) |
-| `Agent` (`Explore`) | `invoke_subagent` with `TypeName: "research"` | `collaboration.spawn_agent` (read-only prompt) | `Task` (`explore`) |
+| `Agent` for a kind of work other than scout, with an agent type such as `ngentiq:nq-execution` | `invoke_subagent` with `TypeName: "self"` | `collaboration.spawn_agent` | `Task` (`generalPurpose`) |
+| `Agent` for scout work, with the agent type `ngentiq:nq-scout` | `invoke_subagent` with `TypeName: "research"` | `collaboration.spawn_agent` (read-only prompt) | `Task` (`explore`) |
 | `SendMessage` to an agent by its name | `send_message` with the agent's `conversationId`. Pass the name that the skill gives the agent in `Role` when you start it | Start a new agent, as the skill sets out for a session without the tool | Start a new agent, as the skill sets out for a session without the tool |
 | `Skill` (`ngentiq:nq-*`) | Read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` in full and follow its steps | Read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` in full and follow its steps | Read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` in full and follow its steps |
 | `Read`, `Write`, `Edit` | `read_file`, `write_file`, `edit_file` | `exec_command` / `apply_patch` | `Read`, `Write`, `StrReplace` |
 
 ## Models
 
-When a skill references `skills/nq-work/models.md`, use the Antigravity model column there:
+When a skill references `skills/nq-work/models.md`, use the Antigravity model column there. The agent types, the fallback agent types and the models `claude-opus-5-6` and `claude-opus-5-5` of that file are for Claude Code only:
 
 | Kind of work | `invoke_subagent` `Model` |
 |---|---|

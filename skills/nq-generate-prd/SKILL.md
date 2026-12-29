@@ -63,7 +63,7 @@ Done when each of these files that exists is read.
 
 ### Step 3: Explore the codebase
 
-Find the code that the feature touches, by the areas below. Do the exploration yourself when it fits in a handful of tool calls. Otherwise spawn `Explore` agents with the `Agent` tool, in parallel, one per area that the feature touches. Each agent's kind of work is scout. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and pass the model and the effort that it gives for that kind.
+Find the code that the feature touches, by the areas below. Do the exploration yourself when it fits in a handful of tool calls. Otherwise spawn agents with the `Agent` tool, in parallel, one per area that the feature touches. Each agent's kind of work is scout. Read `${CLAUDE_PLUGIN_ROOT}/skills/nq-work/models.md` and start the agent the way that file sets out for that kind.
 
 | Area | What the agent looks for |
 |------|--------------------------|

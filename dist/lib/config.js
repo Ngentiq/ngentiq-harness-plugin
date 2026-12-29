@@ -38,13 +38,14 @@ export const DEFAULT_CONFIG = {
     shell: { one_command_rule: true },
     worktrees: { path: '' },
     plans: { commit: false },
-    // One row per kind of work, as in skills/nq-work/models.md. The model `session` is the session's own model.
+    // One row per kind of work, as in skills/nq-work/models.md. agents/nq-{kind}.md names the same model and effort,
+    // and a test compares them. In a project's file the model `session` is the session's own model.
     model_selection: {
-        judgment: { model: 'session', effort: 'high' },
-        assurance: { model: 'session', effort: 'high' },
-        execution: { model: 'sonnet', effort: 'high' },
-        authoring: { model: 'sonnet', effort: 'medium' },
-        scout: { model: 'haiku', effort: 'medium' },
+        judgment: { model: 'claude-opus-5-6', effort: 'medium' },
+        assurance: { model: 'claude-opus-5-6', effort: 'medium' },
+        execution: { model: 'claude-opus-5-6', effort: 'medium' },
+        authoring: { model: 'claude-opus-5-6', effort: 'medium' },
+        scout: { model: 'claude-opus-5-6', effort: 'medium' },
     },
 };
 export const EFFORT_LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'];

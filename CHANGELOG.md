@@ -4,12 +4,22 @@
 
 Each version of the plugin `ngentiq` has one section.
 
+## 0.1.0-rc.8
+
+- Every kind of work runs on Claude Opus 5.6, `claude-opus-5-6`, with the effort `medium`. Until this change every kind ran on `claude-opus-5-5`.
+- Five new agent files, `agents/nq-{kind}-5-5.md`, are the fallback agent types on `claude-opus-5-5` with the effort `medium`. Each has the body and the tool limits of its kind's file. When an agent ends with `Agent terminated early due to an API error`, the session starts the same brief once more with the fallback agent type of the row. When that agent ends the same way, the session records the unit or the check as failed.
+- When an agent's report says that the agent switched to another model, the session takes the result and names that model in its report.
+- `"fallbackModel": ["claude-opus-5-5"]` in your own `settings.json` makes an agent continue on Opus 5.5 when Opus 5.6 is overloaded or not available. The plugin writes no settings file.
+- Claude Code resolves the alias `sonnet` to Sonnet 5.6 from version 2.1.354. To get Sonnet 5.5 as the fallback of a `sonnet` row, add `claude-sonnet-5-5` to `fallbackModel` or set `ANTHROPIC_DEFAULT_SONNET_MODEL`.
+
 ## 0.1.0-rc.7
 
+- Every kind of work runs on Claude Opus 5.5, `claude-opus-5-5`, with the effort `medium`. The plugin ships five agent files in the new folder `agents/`, one per kind: `nq-judgment`, `nq-assurance`, `nq-execution`, `nq-authoring` and `nq-scout`. Each names the model by its full id and the effort. A skill starts the agent type of the kind, such as `ngentiq:nq-execution`, and passes no model. No row uses the alias `opus`, because Claude Code resolves that alias to the Opus version it picks. The scout agent type has no tool that edits or writes a file. `model_selection` in `.ngentiq/config.yml` still overrides a row.
 - Three new skills, written from files of `mattpocock/skills` under the MIT License. `THIRD-PARTY-NOTICES.md` names them, and the license text is in `skills/LICENSE-mattpocock-skills`.
   - `nq-brief` writes the brief that starts a thread, an agent or a delegate, or that an issue carries for an agent. A brief names one place for the work, carries four cleanup criteria and a rules block, and says where the final report goes.
   - `nq-hand-over` writes a hand-over file under `tmp/hand-over/`, so that a fresh session continues unfinished work.
   - `nq-agent-writing` applies the rules for a document that an agent reads.
+- `nq-work` creates its work branch on `main`, `master` or another protected branch and asks nothing. Until this change it asked whether to create the branch or to stop.
 - `nq-open-pr` asks no question when the user already ordered the push of the branch and its pull request in the conversation, and the run matches that order.
 - `nq-work` runs each check that the user ordered for the run, such as a review by a second model, before the checkpoint question, and its report has an Ordered checks table.
 - `nq-orchestrate` runs the project's commands once for a batch of merges.

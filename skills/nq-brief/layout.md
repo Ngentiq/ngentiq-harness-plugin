@@ -84,7 +84,7 @@ Put this block under "Rules", with each place in angle brackets filled in. Add t
 3. Prose. Every reply, document, commit message, pull request and brief follows <the project's writing rules by full path, or the full path of skills/nq-write-plain/rules.md in this plugin when the project has none>.
 4. Project rules. <each rule of the project's instruction file that binds a file the reader writes or a command it runs, word for word, such as a notice that every file carries>
 5. Shell. <the paragraph that stands for {shell rule} in skills/nq-work/units.md of this plugin, word for word>
-6. Models. Before you start an agent, take the model and the effort of its kind of work from <the full path of skills/nq-work/models.md in this plugin>, with the overrides in the model_selection section of .ngentiq/config.yml. Name the model of everything you start.
+6. Models. Start each agent the way <the full path of skills/nq-work/models.md in this plugin> sets out for its kind of work, with the overrides in the model_selection section of .ngentiq/config.yml. Start no agent that has neither an agent type of that file nor a model.
 7. Limits. <Say which of commit, push and pull request the reader may do.> Merge nothing. <Any other limit of this ask.>
 ```
 

@@ -1,8 +1,8 @@
 <!-- Copyright (c) 2026 Ngentiq LLC. All rights reserved. -->
 
-# ngentiq harness
+# Ngentiq Harness
 
-The ngentiq harness helps your AI coding agent plan, build, review and commit changes. Its Git guard blocks destructive Git commands and pushes to protected branches.
+The Ngentiq Harness helps your AI coding agent plan, build, review and commit changes. Its Git guard blocks destructive Git commands and pushes to protected branches.
 
 [Choose your client and install the harness](https://ngentiq.com/products/harness#install)
 
@@ -15,7 +15,7 @@ The ngentiq harness helps your AI coding agent plan, build, review and commit ch
 | Codex | [Install the skills](#install-for-codex) and approve the hook with `/hooks` | Checks Bash commands with `PreToolUse` |
 | Grok Build (Cursor) | [Install the Cursor skills](#install-for-grok-build-cursor) | Checks `beforeShellExecution` |
 
-This repository is a plugin marketplace with one plugin, `ngentiq`. It is open source under the Apache License 2.0. This version, 0.1.0-rc.7, is a release candidate of 0.1.0. Expect rough edges, and see "Known defects" below.
+This repository is a plugin marketplace with one plugin, `ngentiq`. It is open source under the Apache License 2.0. This version, 0.1.0-rc.8, is a release candidate of 0.1.0. Expect rough edges, and see "Known defects" below.
 
 ## What it needs
 
@@ -250,10 +250,11 @@ Pick a small change that one pass can write and test. Commit or set aside your o
 | When | What you are asked |
 |---|---|
 | After the session has read the code | One question per open point that changes the work, such as the scope or a choice between two designs. It asks nothing that the code answers |
-| When you are on `main`, `master` or another protected branch | Whether to create a work branch named `nq/<date>-<name>`, or to stop |
 | When a command runs | Claude Code's own permission prompt, unless the project already allows the command |
 | At the checkpoint, once per run | `Accept`, `Change` or `Reject`. Before it asks, the run shows the live result, the numbers of the run and every finding of the validation and the review. `Change` asks which changes you want and runs them |
 | When `nq-open-pr` runs, by hand or as the last stage of `nq-build` | Whether to push the branch and open its pull request against the base. Without your yes, nothing is pushed |
+
+On `main`, `master` or another protected branch, the run creates a work branch named `nq/<date>-<name>` and asks nothing, since the new branch changes nothing on the protected one.
 
 Between the questions, the session works as a manager and writes no part of the change. An agent writes the change in its own git worktree. The session merges the agent's commit into the work branch and runs your test command and check commands. Then one agent validates the change against your ask, and another reviews it against the project's standards. A finding that counts starts a fix round. A new worktree holds only tracked files, so an agent may have to install the project's dependencies before it can run the project's commands.
 
@@ -293,19 +294,27 @@ With an install for one folder, a session started in a sub-folder repository loa
 
 A skill runs in your session, on the model you picked. The plugin names no model for the session. Planning and the decisions of a run happen there, so pick your strongest model for `nq-work`, `nq-build`, `nq-implement` and `nq-plan-feature`.
 
-The session's model sets most of what a run costs. It runs the manager of the run and the blind validator, and a long run re-reads its whole conversation with each step. The unit agents, the reviewer and the secret scan agent run on `sonnet` whichever model the session has. For a small change, a session on a cheaper model costs less and loses little.
+The session's model runs the manager of the run, and a long run re-reads its whole conversation with each step. The blind validator, the unit agents, the reviewer and the secret scan agent run on Claude Opus 5.6, `claude-opus-5-6`, whichever model the session has.
 
 Some skills start agents. Each agent has a kind of work, and the kind gives the agent's model and effort:
 
-| Kind of work | What it covers | Model | Effort |
-|---|---|---|---|
-| Judgment | Hard technical problems, architecture and planning, open choices no test can settle, taking over work that is stuck | The session's model | `high` |
-| Assurance | Final blind validation, security review, audits of work that must not slip | The session's model | `high` |
-| Execution | Writing and changing code and tests, work a test or check can verify, area code review, refactors, migrations | `sonnet` | `high` |
-| Authoring | Documentation, changelogs, pull request text, explanations | `sonnet` | `medium` |
-| Scout | Read-only sweeps across many files. It never writes code | `haiku` | `medium` |
+| Kind of work | What it covers | Model | Effort | Fallback on Opus 5.5 |
+|---|---|---|---|---|
+| Judgment | Hard technical problems, architecture and planning, open choices no test can settle, taking over work that is stuck | `claude-opus-5-6` | `medium` | `ngentiq:nq-judgment-5-5` |
+| Assurance | Final blind validation, security review, audits of work that must not slip | `claude-opus-5-6` | `medium` | `ngentiq:nq-assurance-5-5` |
+| Execution | Writing and changing code and tests, work a test or check can verify, area code review, refactors, migrations | `claude-opus-5-6` | `medium` | `ngentiq:nq-execution-5-5` |
+| Authoring | Documentation, changelogs, pull request text, explanations | `claude-opus-5-6` | `medium` | `ngentiq:nq-authoring-5-5` |
+| Scout | Read-only sweeps across many files. It never writes code | `claude-opus-5-6` | `medium` | `ngentiq:nq-scout-5-5` |
 
-The session looks up the row before it starts an agent. No program resolves a row, and no hook or check enforces one.
+Every kind runs on Claude Opus 5.6 with the effort `medium`. The plugin ships one agent file per kind, `agents/nq-<kind>.md`, which names the model by its full id and the effort. The session starts the agent type of the row, such as `ngentiq:nq-execution`, and passes no model. No row uses the alias `opus`, because the alias is not a pinned version. No hook or check tests that a session starts the agent type of the row.
+
+The plugin also ships one fallback agent file per kind, `agents/nq-<kind>-5-5.md`, on `claude-opus-5-5` with the effort `medium`. When an agent ends with `Agent terminated early due to an API error`, the session starts the same brief once more with the fallback agent type of the row and says so in its report. When that agent ends the same way, the session records the unit or the check as failed. When an agent's report opens with the line `⚠ This agent switched to <model> because its earlier model could not be used.`, the agent finished on a fallback model, and the session takes the result and names that model in its report.
+
+Claude Code has its own fallback list, the key `fallbackModel` in `settings.json` or the flag `--fallback-model`. It is one list for the whole session, Claude Code applies it to agents, and it holds at most three models. This line in your own `settings.json` makes an agent continue on Opus 5.5 when Opus 5.6 is overloaded or not available. The plugin writes no settings file.
+
+```json
+"fallbackModel": ["claude-opus-5-5"]
+```
 
 To change a row, add a `model_selection` section to `.ngentiq/config.yml`. `nq-setup` does not write it.
 
@@ -317,12 +326,14 @@ model_selection:
     effort: low
 ```
 
-With this example, execution agents run on the session's model with the effort `high`, and scout agents run on `haiku` with the effort `low`. The section takes one optional entry per kind of work: `judgment`, `assurance`, `execution`, `authoring` and `scout`. A missing entry or key keeps the row's default.
+With this example, execution agents run on the session's model with the effort `medium`, and scout agents run on `claude-opus-5-6` with the effort `low`. The section takes one optional entry per kind of work: `judgment`, `assurance`, `execution`, `authoring` and `scout`. A missing entry or key keeps the row's default.
 
 | Key | Value |
 |---|---|
-| `model` | A model name that Claude Code's Agent tool takes, such as `sonnet` or `haiku`. `session` means the session's model |
+| `model` | A model alias that the Agent tool of Claude Code takes: `sonnet`, `opus`, `haiku` or `fable`. `session` means the session's model |
 | `effort` | `low`, `medium`, `high`, `xhigh` or `max` |
+
+From version 2.1.354, Claude Code resolves the alias `sonnet` to Sonnet 5.6 and the alias `opus` to Opus 5.6. In an agent, an alias of the same family as the main conversation's model runs on the main conversation's version. The Agent tool takes an alias and no full id, so the plugin cannot name Sonnet 5.5 for a rerun. To get Sonnet 5.5 as the fallback of a `sonnet` row, add `claude-sonnet-5-5` to `fallbackModel`, or pin the alias with the environment variable `ANTHROPIC_DEFAULT_SONNET_MODEL`.
 
 ## The gates
 
@@ -454,4 +465,4 @@ Leave out secrets and any code or text that you may not share.
 
 ## License
 
-Every file in this repository is under the Apache License 2.0, whatever the notice line in the file says. The full text is in `LICENSE`, and `NOTICE` names Ngentiq LLC as the copyright holder. The ngentiq names are trademarks of Ngentiq LLC, and the license gives no right to use them. The libraries this repository bundles keep their own licenses and are listed in `THIRD-PARTY-NOTICES.md`. The changes in each version are in `CHANGELOG.md`.
+Every file in this repository is under the Apache License 2.0, whatever the notice line in the file says. The full text is in `LICENSE`, and `NOTICE` names Ngentiq LLC as the copyright holder. The Ngentiq names are trademarks of Ngentiq LLC, and the license gives no right to use them. The libraries this repository bundles keep their own licenses and are listed in `THIRD-PARTY-NOTICES.md`. The changes in each version are in `CHANGELOG.md`.
